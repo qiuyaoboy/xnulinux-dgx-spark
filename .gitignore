@@ -8,9 +8,12 @@
 /experiments/*.dmg
 /experiments/*.tar.gz
 
-# 编辑器 / 演示工具本机状态
-.DS_Store
-*.swp
+# 演示文稿与编辑器本机状态（不纳入 GitHub 仓库）
+/xnulinux 部署测试简报/
 .slidep/
 *.miora
 .workbuddy/
+
+# macOS / 编辑器
+.DS_Store
+*.swp
