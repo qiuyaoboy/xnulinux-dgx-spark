@@ -51,7 +51,7 @@ less upstream/src/docs/production.md
 - **目标机器 DGX Spark（10.23.174.238，GB10 / Ubuntu 24.04 / Linux 7.0.0-1028-nvidia）**：69 个适配补丁、XNU 与 kernel collection、GRUB 参数、`xnulinux.service`、IPSW 27.3 组件、GPU/VNC/NFS/Docker 等主机侧准备均已就绪。
 - **macOS 27.3 (26C62) 客体**：由本机 Apple Silicon MacBook 协作制作原始 `mac.img` 母盘并传至 Spark，已扩容至 100 GiB、固定 1920×1080，应用与开发环境、TCC 权限、开机自启与关机回滚备份均已完成。完整步骤见 `DEPLOYMENT_FULL_ZH.md` / `DEPLOYMENT_FULL_EN.md`，简明汇报见 `xnulinux 部署测试简报/`。
 - **FreeCAD 1.1.4 兼容性**：GLR 白屏五层故障已定位并通过应用内 `freecad-glr.dylib` + 启动 wrapper 修复，系统 `XnuCpuMetal.bundle` 保持原版；详见 `docs/FreeCAD_GLR_修复说明.md`，源码与验证截图在 `experiments/freecad-glr/`，手册 7.7 节含安装与回退步骤。
-- **Apple ID 登录**：网络、时间同步与系统权限已满足，需在 GUI 桌面用 `xnu` / `xnulinux` 登录并准备二次验证；客体无 Secure Enclave，设备真实性验证可能被 Apple 服务端拒绝，详见手册 7.8 节。
+- **Apple ID 登录**：网络、时间同步与系统权限已满足，且 `xnulinux-spark` 的 Apple 账户适配补丁（0007 / 0008 / 0022）已应用；需在 GUI 桌面用 `xnu` / `xnulinux` 登录并准备二次验证，客体无 Secure Enclave 主要影响 FaceTime / iMessage 等依赖真机证明的服务，详见手册 7.8 节。
 - **再次启动复核（2027-01-01）**：`systemctl start xnulinux xnu-vnc` 后客体恢复 `1920×1080 @120Hz`、Chrome CDP 与 VLC HTTP 自启正常；AirPlay Receiver 已持久关闭，`5900` 保持空闲。
 - **汇报材料定位**：`xnulinux 部署测试简报/` 仅覆盖 xnulinux 部署 macOS 的情况与客体应用兼容性，不涉及 OSWorld 评测结果；OSWorld 相关报告与 12 页 PPT 位于另一工程 `osworld-xnulinux-eval/`。
 - 上游快照：main 分支，文件时间戳 2026-12-25，支持 macOS 27.2.1 / 27.3 kernelcache 路线，GPU DRM 桥接已在 krunkit 与 DGX Spark 上跑通。
@@ -64,6 +64,7 @@ less upstream/src/docs/production.md
 | 工程 | 用途与引用范围 |
 |---|---|
 | [xnulinux](https://github.com/AFK-surf/xnulinux)（Heyang Zhou / losfair，AFK-surf） | 核心上游：XNU 作为 Linux 内核模块运行、`fki.ko` / `xnu.ko`、内核集合与启动链路、制盘与 GPU 桥接脚本；本工程的部署流程与多数脚本由其派生 |
+| [xnulinux-spark](https://github.com/kk1987/xnulinux-spark)（kk1987） | **关键适配来源**：本部署在 Spark 上应用的 69 个补丁（基线 `e5dd545`，`spark` 分支，对应 0001–0069）即出自该工程的 `patches/`，涵盖 DGX Spark / GB10、EL1 FKI、动态 `ZONE_MOVABLE`、GPU 桥接、Blender/Safari 修复及 Apple 账户支持；`fetch-sources.sh` 与各服务模板亦参考其 `host/`、`guest/`、`docs/` |
 | [macOS-DroidVM](https://github.com/Droid-VM/macOS-DroidVM) | 交叉编译工具链与部分托管 kexts 的上游来源 |
 | [metal2vulkan](https://github.com/steelbrain/metal2vulkan) | Metal → Vulkan 转译桥接的基础实现（`spark` 分支 + 本地宽松 ABI 补丁） |
 | [AdrenoMetal](https://github.com/UniXNU/AdrenoMetal) | arm64e PAC 重写与 Metal/Vulkan 边界代码参考 |
@@ -72,4 +73,4 @@ less upstream/src/docs/production.md
 | Mesa Venus / virglrenderer | DGX Spark 上通过 GB10 GPU 提供 Virtio-GPU Venus 渲染后端 |
 | Apple XNU 开源代码、Virtualization.framework、Homebrew | 内核源码、macOS 安装器与客体命令行工具生态（Apple 二进制未随本仓库分发） |
 
-许可证边界：上述工程各自保留原许可证（APSL-2.0、GPL-2.0-only、MIT、BSD-2-Clause-Patent 等），详见 `docs/upstream.md` 的许可证速查表。本仓库仅存放自行编写的部署文档、脚本、本地补丁与实验记录，不复制或分发上游源码树及苹果专有二进制；引用其成果的权利与署名归原作者所有。
+许可证边界：上述工程各自保留原许可证（`xnulinux-spark` 自写部分为 WTFPL，其 `patches/` 沿用上游 xnulinux 的 APSL-2.0 / GPL-2.0-only / MIT / BSD-2-Clause-Patent 等；其余工程见 `docs/upstream.md` 许可证速查表）。本仓库仅存放自行编写的部署文档、脚本、本地补丁与实验记录，不复制或分发上游源码树及苹果专有二进制；引用其成果的权利与署名归原作者所有。

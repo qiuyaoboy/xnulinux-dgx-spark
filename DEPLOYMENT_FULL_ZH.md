@@ -96,7 +96,7 @@ less upstream/src/docs/production.md
 
 ## 3. 阶段一：DGX Spark 主机准备
 
-所有命令在 Spark 上执行：`ssh -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238`。参考目录：`/home/spark/xnulinux/` 下的 `xnulinux-main`（上游）、`xnulinux-spark-main`（适配补丁集）、`xnulinux`（实际工作树）。
+所有命令在 Spark 上执行：`ssh -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238`。参考目录：`/home/spark/xnulinux/` 下的 `xnulinux-main`（上游）、`xnulinux-spark-main`（适配补丁集，源自 <https://github.com/kk1987/xnulinux-spark>）、`xnulinux`（实际工作树）。
 
 ### 3.1 源码树、69 个补丁与内核构建
 
@@ -424,9 +424,13 @@ sudo codesign -s - --force /Applications/FreeCAD.app
 2. 确认 login 钥匙串密码与账户密码一致（默认均为 `xnulinux`）；若曾单独修改钥匙串密码，先在「钥匙串访问 → 更改钥匙串密码」同步，否则 Apple ID 凭据无法写入、每次都会要求重新输入。
 3. 输入 Apple ID 密码，用受信任设备接收 6 位验证码；首次登录弹出「是否信任此电脑」时选择信任并输入 `xnulinux`，将设备凭据写入钥匙串。
 
+**已应用的 Apple 账户适配补丁**
+
+本部署采用的 `xnulinux-spark`（<https://github.com/kk1987/xnulinux-spark>）69 个补丁中已包含 Apple 账户相关支持：`0007` 保留 FairPlayIOKit 并完善 kernel collection 与 Wi-Fi/USB 驱动，`0008` 在 `/chosen` 写入 Wi-Fi MAC 供 Absinthe 签名以支持 Apple 账户登录，`0022` 移除 `mk-macvm-disk.sh` 中 60 秒 `mobileactivationd` 与 600 秒二次验证等待。因此 **Apple 账户 / iCloud / App Store 登录是有明确适配路径的**；若登录界面长时间停在激活或二次验证阶段，可按该工程 `guest/LaunchDaemons/local.xnulinux.bootout-mobileactivation.plist` 与 `AKDisablePiggy` 的方式处理（并确认客体 `/chosen` 的 Wi-Fi MAC 与无线网卡驱动已就位）。
+
 **硬件信任链限制（重要）**
 
-客体硬件身份为 `VirtualMac2,1`、序列号 `XN16E3DB9001`、芯片 `Cortex-X925`、OS Loader `xnulinux-m2`，`ioreg` 中**没有 Secure Enclave**（`AppleSEP` / `SecureEnclave` 计数均为 0）。Apple ID 在 Apple Silicon 上还涉及设备真实性证明、激活锁与 iCloud 钥匙串托管，可能出现「无法验证此设备 / 无法激活」，Find My、Apple Pay 与部分 App Store 购买也可能不可用。这是硬件信任链与 Apple 服务端策略限制，不是本地开关可以打开或合规绕过的问题。邮件等需求可使用 Thunderbird 配置 IMAP/SMTP 替代；若 GUI 登录出现具体报错，可据此区分网络/钥匙串问题与设备验证被拒。
+客体硬件身份为 `VirtualMac2,1`、序列号 `XN16E3DB9001`、芯片 `Cortex-X925`、OS Loader `xnulinux-m2`，`ioreg` 中**没有 Secure Enclave**（`AppleSEP` / `SecureEnclave` 计数均为 0）。这主要影响依赖真机 Secure Enclave 证明的服务（如 FaceTime、iMessage 的服务器注册，以及 Find My、Apple Pay 等），属于硬件信任链与 Apple 服务端策略限制，不是本地开关可以打开或合规绕过的问题；邮件等需求可使用 Thunderbird 配置 IMAP/SMTP 替代。若 GUI 登录出现具体报错，可据此区分网络/钥匙串问题与设备验证被拒。
 
 ---
 

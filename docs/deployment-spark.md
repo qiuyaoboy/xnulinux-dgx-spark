@@ -12,7 +12,7 @@
 | DGX Spark IP | `10.23.174.238`（2026-12-27 更新的新地址；旧地址 `192.168.1.114` 已失效，更早记录的 `192.169.1.114` 为笔误） |
 | 硬件 | NVIDIA DGX Spark GB10，20 核 CPU / 128 GB RAM，NVIDIA GPU |
 | 系统 | Ubuntu 24.04 aarch64，内核 `7.0.0-1028-nvidia` |
-| 参考目录（Spark 上） | `/home/spark/xnulinux/` 下的 `xnulinux-main`（上游）、`xnulinux-spark-main`（适配补丁集）、`xnulinux`（实际工作树） |
+| 参考目录（Spark 上） | `/home/spark/xnulinux/` 下的 `xnulinux-main`（上游）、`xnulinux-spark-main`（适配补丁集，源自 <https://github.com/kk1987/xnulinux-spark>）、`xnulinux`（实际工作树） |
 | 当前客体 | **macOS 27.3（26C62）完整桌面**（2026-12-28 已切换成功），客体 IP `192.168.77.37`，SSH 已开启 |
 | 最新核验 | 2027-01-01 通过 `10.23.174.238` 复核：`xnulinux` / `xnu-vnc` / `spark-desktop-vnc` 均为 active，客体 `192.168.77.37` 运行 macOS 27.3 (26C62)、`1920×1080 @120Hz`；`/etc/xnulinux.conf` 已指向 `xnu/slots/A/kc.bin` 与 `/var/lib/xnulinux/mac.img`；`5900` 空闲、AirPlay Receiver 已关闭；关机回滚备份 `/var/lib/xnulinux/backups/rollback-20261230-145607/` 逐字节校验一致 |
 
@@ -227,7 +227,7 @@ ssh spark@10.23.174.238 'cat /proc/cmdline; systemctl is-active xnulinux xnu-vnc
 
 **DGX Spark（`10.23.174.238`）**
 - `/home/spark/xnulinux/xnulinux` —— 69 个补丁的源码树（`spark` 分支，基线 `e5dd545`）
-- `/home/spark/xnulinux/xnulinux-spark-main` —— DGX Spark 适配补丁与主机配置参考
+- `/home/spark/xnulinux/xnulinux-spark-main` —— DGX Spark 适配补丁与主机配置参考，上游 <https://github.com/kk1987/xnulinux-spark>（致谢见根目录 `README.md`）
 - `/home/spark/xnulinux/xnulinux-main` —— 上游原始项目参考
 - `/home/spark/xnulinux/deploy-guest-env.sh` —— 客体开发环境一键脚本
 - `/home/spark/xnulinux/prepare*.log`、`build*.log` —— 各阶段构建日志

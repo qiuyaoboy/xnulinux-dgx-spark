@@ -96,7 +96,7 @@ less upstream/src/docs/production.md
 
 ## 3. Phase 1: DGX Spark Host Preparation
 
-Run all commands on Spark: `ssh -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238`. Reference directories under `/home/spark/xnulinux/`: `xnulinux-main` (upstream), `xnulinux-spark-main` (adaptation patches), `xnulinux` (active working tree).
+Run all commands on Spark: `ssh -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238`. Reference directories under `/home/spark/xnulinux/`: `xnulinux-main` (upstream), `xnulinux-spark-main` (adaptation patches from <https://github.com/kk1987/xnulinux-spark>), `xnulinux` (active working tree).
 
 ### 3.1 Source Tree, 69 Patches, and Kernel Build
 
@@ -424,9 +424,13 @@ sudo codesign -s - --force /Applications/FreeCAD.app
 2. Ensure the login keychain password matches the account password (both `xnulinux` by default). If the keychain password was changed separately, sync it first via **Keychain Access -> Change Keychain Password**, otherwise Apple ID credentials cannot be stored and sign-in will be requested repeatedly.
 3. Enter the Apple ID password, supply the 6-digit verification code from a trusted device, and when prompted "Trust this computer", choose Trust and enter `xnulinux` to store the device credential in the keychain.
 
+**Apple Account adaptation patches already applied**
+
+Among the 69 patches from `xnulinux-spark` (<https://github.com/kk1987/xnulinux-spark>) used by this deployment, `0007` keeps FairPlayIOKit and improves the kernel collection plus Wi-Fi/USB drivers, `0008` writes a Wi-Fi MAC into `/chosen` for Absinthe signing to enable Apple Account sign-in, and `0022` removes the 60 s `mobileactivationd` and 600 s two-factor waits from `mk-macvm-disk.sh`. **Apple Account / iCloud / App Store sign-in therefore has a concrete adaptation path**; if the UI stalls at activation or two-factor verification, follow that project's `guest/LaunchDaemons/local.xnulinux.bootout-mobileactivation.plist` and `AKDisablePiggy` approach, and confirm the guest's `/chosen` Wi-Fi MAC and wireless driver are present.
+
 **Hardware trust-chain limitation (important)**
 
-The guest reports hardware identity `VirtualMac2,1`, serial `XN16E3DB9001`, chip `Cortex-X925`, and OS Loader `xnulinux-m2`, with **no Secure Enclave** (`AppleSEP` / `SecureEnclave` counts are both 0 in `ioreg`). On Apple Silicon, Apple ID sign-in also involves device attestation, Activation Lock, and iCloud Keychain escrow, so "This device cannot be verified / activated" may appear, and Find My, Apple Pay, or some App Store purchases may be unavailable. This is a hardware trust-chain and Apple server-policy limitation that cannot be enabled by a local switch or legitimately bypassed. For mail, use Thunderbird with IMAP/SMTP instead; if a specific GUI error appears, use it to distinguish network/keychain problems from a rejected device attestation.
+The guest reports hardware identity `VirtualMac2,1`, serial `XN16E3DB9001`, chip `Cortex-X925`, and OS Loader `xnulinux-m2`, with **no Secure Enclave** (`AppleSEP` / `SecureEnclave` counts are both 0 in `ioreg`). This mainly affects services requiring proof from a real Mac's Secure Enclave (such as FaceTime and iMessage server registration, plus Find My and Apple Pay), which is a hardware trust-chain and Apple server-policy limitation that cannot be enabled by a local switch or legitimately bypassed. For mail, use Thunderbird with IMAP/SMTP instead; if a specific GUI error appears, use it to distinguish network/keychain problems from a rejected device attestation.
 
 ---
 

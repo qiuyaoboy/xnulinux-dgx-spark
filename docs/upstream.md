@@ -4,6 +4,13 @@
 - 本地快照：`upstream/src/`，main 分支，文件时间戳 2026-12-25，`xnulinux-main.tar.gz` 为原始压缩包。
 - 同步方式：`bash scripts/sync-upstream.sh`（通过 codeload 下载 tarball；本机 git 走代理访问 GitHub 失败，故采用 HTTP 快照方式）。
 
+## 适配补丁来源
+
+- 仓库：<https://github.com/kk1987/xnulinux-spark>（作者 kk1987），Spark 平台的 xnulinux 补丁与主机/客体配置集。
+- 本部署使用的 Spark 主机 `/home/spark/xnulinux/xnulinux-spark-main/patches/` 即该工程的补丁系列：基线 `e5dd545`（`spark` 分支），应用 **69 个补丁**（对应 `0001`–`0069`）；当前上游仓库已继续演进到 96 个补丁，故编号范围以实际部署版本为准。
+- 主要内容：DGX Spark / GB10、EL1 FKI、动态 `ZONE_MOVABLE`、NVMe 队列、GPU/Metal 桥接与 Blender/Safari 修复、Apple 账户支持（0007 / 0008 / 0022）、`fetch-sources.sh` 第三方源码拉取以及 `host/`、`guest/`、`docs/` 配置参考。
+- 许可证：自写的 `host/`、`guest/`、`docs/` 与 README 为 WTFPL（内核模块与 KWin 补丁除外）；`patches/` 沿用上游 xnulinux 各目录许可证，见该仓库 README 的「Licenses」节。
+
 ## 目录与许可证速查
 
 | 上游路径 | 许可证 | 内容 |
