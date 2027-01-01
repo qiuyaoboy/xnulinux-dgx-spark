@@ -1,0 +1,16 @@
+# 上游只读快照，由 scripts/sync-upstream.sh 生成/更新
+/upstream/src/
+/upstream/*.tar.gz
+
+# 实验产物与本机日志
+/experiments/*.log
+/experiments/*.img
+/experiments/*.dmg
+/experiments/*.tar.gz
+
+# 编辑器 / 演示工具本机状态
+.DS_Store
+*.swp
+.slidep/
+*.miora
+.workbuddy/

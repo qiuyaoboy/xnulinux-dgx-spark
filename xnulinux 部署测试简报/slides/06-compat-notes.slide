@@ -1,0 +1,60 @@
+<Slide style={{ width: '1280px', height: '720px', padding: 60, position: 'relative', background: '#FFFFFF', fontFamily: 'Microsoft YaHei', eaFontFamily: 'Microsoft YaHei', flexDirection: 'column' }}>
+  <Box style={{ height: 24, flexDirection: 'row', alignItems: 'center', borderBottom: '1px solid #C9DCF5' }}>
+    <Text style={{ fontSize: 14, color: '#5A6B8C' }}>05 / 兼容性适配与限制</Text>
+  </Box>
+
+  <Box style={{ height: 56, marginTop: 24 }}>
+    <Text style={{ fontSize: 36, fontWeight: 'bold', color: '#12377F', lineHeight: 1.2 }}>
+      应用兼容性：适配方式与已知限制
+    </Text>
+  </Box>
+
+  <Box style={{ marginTop: 20, flexDirection: 'column', gap: 16 }}>
+    <Box style={{ width: 1160, height: 112, border: '1px solid #C9DCF5', flexDirection: 'row' }}>
+      <Box style={{ width: 200, height: 112, background: '#0D2659', flexDirection: 'row', alignItems: 'center', padding: '0 20px' }}>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#FFFFFF' }}>图形渲染适配</Text>
+      </Box>
+      <Box style={{ width: 958, height: 112, background: '#FFFFFF', flexDirection: 'column', justifyContent: 'center', gap: 8, padding: '0 24px' }}>
+        <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#175EEC' }}>适配层兜底图形显示</Text>
+        <Text style={{ fontSize: 16, color: '#12377F', lineHeight: 1.4 }}>
+          GPU 桥接层修复 Safari / Blender 渲染；FreeCAD 经应用内 GLR 适配后界面完整、可交互；Thunderbird 等通过软件合成保障显示稳定。
+        </Text>
+      </Box>
+    </Box>
+
+    <Box style={{ width: 1160, height: 112, border: '1px solid #C9DCF5', flexDirection: 'row' }}>
+      <Box style={{ width: 200, height: 112, background: '#0D2659', flexDirection: 'row', alignItems: 'center', padding: '0 20px' }}>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#FFFFFF' }}>运行环境与权限</Text>
+      </Box>
+      <Box style={{ width: 958, height: 112, background: '#FFFFFF', flexDirection: 'column', justifyContent: 'center', gap: 8, padding: '0 24px' }}>
+        <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#175EEC' }}>统一入口与系统授权</Text>
+        <Text style={{ fontSize: 16, color: '#12377F', lineHeight: 1.4 }}>
+          常用应用与命令行工具提供全局命令入口；系统 Python 3.9.6 及 pygame 等扩展可用；字体包已注册，辅助功能等系统权限已配置完成。
+        </Text>
+      </Box>
+    </Box>
+
+    <Box style={{ width: 1160, height: 112, border: '1px solid #C9DCF5', flexDirection: 'row' }}>
+      <Box style={{ width: 200, height: 112, background: '#0D2659', flexDirection: 'row', alignItems: 'center', padding: '0 20px' }}>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#FFFFFF' }}>已知限制</Text>
+      </Box>
+      <Box style={{ width: 958, height: 112, background: '#FFFFFF', flexDirection: 'column', justifyContent: 'center', gap: 8, padding: '0 24px' }}>
+        <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#175EEC' }}>硬件信任链与适配开销</Text>
+        <Text style={{ fontSize: 16, color: '#12377F', lineHeight: 1.4 }}>
+          Apple ID 登录受客体硬件信任链限制，可能出现设备验证失败；FreeCAD 影子 surface 方案有额外开销，全屏与多显示器场景尚未逐一验证。
+        </Text>
+      </Box>
+    </Box>
+
+    <Box style={{ width: 1160, background: '#E0ECFA', height: 44, flexDirection: 'row', alignItems: 'center', padding: '0 20px' }}>
+      <Text style={{ fontSize: 16, color: '#12377F' }}>
+        当前兼容性口径：应用可启动、界面可完整显示、交互可完成；图形密集型应用依赖桥接与适配层。
+      </Text>
+    </Box>
+  </Box>
+
+  <Box style={{ position: 'absolute', left: 60, right: 60, top: 670, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#5A6B8C' }}>xnulinux 部署与兼容性</Text>
+    <Text style={{ fontSize: 14, color: '#5A6B8C' }}>06 / 07</Text>
+  </Box>
+</Slide>

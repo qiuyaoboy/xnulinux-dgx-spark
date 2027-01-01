@@ -1,0 +1,52 @@
+GLFIX24 loaded pid=62170
+Error: Failed to open library "/Library/Frameworks/3DconnexionNavlib.framework/3DconnexionNavlib"! Error: dlopen(/Library/Frameworks/3DconnexionNavlib.framework/3DconnexionNavlib, 0x0005): tried: '/Library/Frameworks/3DconnexionNavlib.framework/3DconnexionNavlib' (no such file)!
+Detected locale "C" with character encoding "US-ASCII", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+XnuCpuMetal: freecad: stubbed XcmBackendDevice newGLDrawable
+XnuCpuMetal: freecad: stubbed XcmBackendDevice getSurfaceMode:width:height:forId:
+GLFIX24 GLDLibrary 0x749c7a81e0 at 0x108b80ec8
+GLFIX24   fn2(+0x28) 0x1e89dcc80 in /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGFXShared.dylib (gfxIODataBindSurface+0)
+GLFIX24 newGLDrawable -> 0x749b989b20
+GLFIX24 gfxIODataBindSurface IN a0=862671 a1=3497 a3=0x4c24 a4=0x8c03 targetSid=354
+GLFIX24   filling pool from 354
+GLFIX24   pool[354] = 0x749d3e1ec0 (3497x1080 bpr=14080)
+GLFIX24   pool[355] = 0x749d3e1ed0 (3497x1080 bpr=14080)
+GLFIX24   pool[356] = 0x749d3e1ee0 (3497x1080 bpr=14080)
+GLFIX24   pool[357] = 0x749d3e1ef0 (3497x1080 bpr=14080)
+GLFIX24   pool[358] = 0x749d3e1f00 (3497x1080 bpr=14080)
+GLFIX24   pool[359] = 0x749d3e1f10 (3497x1080 bpr=14080)
+GLFIX24   pool[360] = 0x749d3e1f20 (3497x1080 bpr=14080)
+GLFIX24   pool[361] = 0x749d3e1f30 (3497x1080 bpr=14080)
+GLFIX24   pool[362] = 0x749d3e1f40 (3497x1080 bpr=14080)
+GLFIX24   pool[363] = 0x749d3e1f50 (3497x1080 bpr=14080)
+GLFIX24   pool[364] = 0x749d3e1f60 (3497x1080 bpr=14080)
+GLFIX24   pool[365] = 0x749d3e1f70 (3497x1080 bpr=14080)
+GLFIX24   matched surface 0x749d3e1f80 id=354 3497x1080 bpr=14080
+GLFIX24 setDrawableSurface sid=354 mode=0xc00 cdm=4 sw=0 sh=0
+GLFIX24   IOSurfaceLookup(354) -> 0x749d3e1f80 3497x1080 fmt=0x42475241
+GLFIX24 lookupIOSurfaceAtIndex:0 surface=0x749d3e1f80 sid=354 rc=2
+GLFIX24 lookupIOSurfaceAtIndex:1 surface=0x749d3e1f80 sid=354 rc=5
+GLFIX24 dealloc sid=354
+GLFIX24 newGLDrawable -> 0x749bb25400
+GLFIX24 gfxIODataBindSurface IN a0=862671 a1=3504 a3=0x4c24 a4=0x8c03 targetSid=355
+GLFIX24   matched surface 0x749d3e2070 id=355 3497x1080 bpr=14080
+GLFIX24 setDrawableSurface sid=355 mode=0xc00 cdm=4 sw=0 sh=0
+GLFIX24   IOSurfaceLookup(355) -> 0x749d3e2070 3497x1080 fmt=0x42475241
+GLFIX24 lookupIOSurfaceAtIndex:0 surface=0x749d3e2070 sid=355 rc=2
+GLFIX24 lookupIOSurfaceAtIndex:1 surface=0x749d3e2070 sid=355 rc=5
+GLFIX24 gfxIODataBindSurface IN a0=862671 a1=3504 a3=0x4c24 a4=0x8c03 targetSid=355
+GLFIX24   matched surface 0x749e9ed360 id=355 3497x1080 bpr=14080
+GLFIX24 setDrawableSurface sid=355 mode=0xc00 cdm=4 sw=0 sh=0
+GLFIX24   IOSurfaceLookup(355) -> 0x749d3e2070 3497x1080 fmt=0x42475241
+GLFIX24 lookupIOSurfaceAtIndex:0 surface=0x749d3e2070 sid=355 rc=3
+GLFIX24 lookupIOSurfaceAtIndex:1 surface=0x749d3e2070 sid=355 rc=4
+UNSUPPORTED (log once): setProvokingVertexMode: unsupported!
+GLFIX24 NSWindow '' frame={{669, 748}, {8, 48}} contentLayoutScreen={{669, 748}, {8, 16}}
+GLFIX24 NSWindow '' frame={{669, 748}, {8, 48}} contentLayoutScreen={{669, 748}, {8, 16}}
+GLFIX24 NSWindow '' frame={{659, 324}, {602, 432}} contentLayoutScreen={{659, 324}, {602, 432}}
+GLFIX24 NSWindow 'FreeCAD 1.1.4' frame={{119, 20}, {1800, 1000}} contentLayoutScreen={{119, 20}, {1800, 968}}
+GLFIX24 NSWindow '' frame={{0, 0}, {500, 500}} contentLayoutScreen={{0, 0}, {500, 500}}
+GLFIX24 mirror window started frame={{119, 20}, {1800, 968}}
+GLFIX24 detected source Y offset = 112 (surface 3497x1080)

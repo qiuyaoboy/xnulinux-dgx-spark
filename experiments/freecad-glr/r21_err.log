@@ -1,0 +1,46 @@
+GLFIX21 loaded pid=61570
+Error: Failed to open library "/Library/Frameworks/3DconnexionNavlib.framework/3DconnexionNavlib"! Error: dlopen(/Library/Frameworks/3DconnexionNavlib.framework/3DconnexionNavlib, 0x0005): tried: '/Library/Frameworks/3DconnexionNavlib.framework/3DconnexionNavlib' (no such file)!
+Detected locale "C" with character encoding "US-ASCII", which is not UTF-8.
+Qt depends on a UTF-8 locale, and has switched to "UTF-8" instead.
+If this causes problems, reconfigure your locale. See the locale(1) manual
+for more information.
+XnuCpuMetal: freecad: stubbed XcmBackendDevice newGLDrawable
+XnuCpuMetal: freecad: stubbed XcmBackendDevice getSurfaceMode:width:height:forId:
+GLFIX21 GLDLibrary 0x7c40d2ffc0 at 0x109184ec8
+GLFIX21   fn2(+0x28) 0x1e89dcc80 in /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGFXShared.dylib (gfxIODataBindSurface+0)
+GLFIX21 newGLDrawable -> 0x7c3f899a20
+GLFIX21 gfxIODataBindSurface IN a0=836599 a1=3354 a3=0x4c24 a4=0x9d03 targetSid=340
+GLFIX21   filling pool from 340
+GLFIX21   pool[340] = 0x7c413ddde0 (3354x1080 bpr=13568)
+GLFIX21   pool[341] = 0x7c413dddf0 (3354x1080 bpr=13568)
+GLFIX21   pool[342] = 0x7c413dde00 (3354x1080 bpr=13568)
+GLFIX21   pool[343] = 0x7c413dde10 (3354x1080 bpr=13568)
+GLFIX21   pool[344] = 0x7c413dde20 (3354x1080 bpr=13568)
+GLFIX21   pool[345] = 0x7c413dde30 (3354x1080 bpr=13568)
+GLFIX21   pool[346] = 0x7c413dde40 (3354x1080 bpr=13568)
+GLFIX21   pool[347] = 0x7c413dde50 (3354x1080 bpr=13568)
+GLFIX21   pool[348] = 0x7c413dde60 (3354x1080 bpr=13568)
+GLFIX21   pool[349] = 0x7c413dde70 (3354x1080 bpr=13568)
+GLFIX21   pool[350] = 0x7c413dde80 (3354x1080 bpr=13568)
+GLFIX21   pool[351] = 0x7c413dde90 (3354x1080 bpr=13568)
+GLFIX21   matched surface 0x7c413ddea0 id=340 3354x1080 bpr=13568
+GLFIX21 setDrawableSurface sid=340 mode=0xc00 cdm=4 sw=0 sh=0
+GLFIX21   IOSurfaceLookup(340) -> 0x7c413ddea0 3354x1080 fmt=0x42475241
+GLFIX21 lookupIOSurfaceAtIndex:0 surface=0x7c413ddea0 sid=340 rc=2
+GLFIX21 lookupIOSurfaceAtIndex:1 surface=0x7c413ddea0 sid=340 rc=5
+GLFIX21 dealloc sid=340
+GLFIX21 newGLDrawable -> 0x7c3fa3d120
+GLFIX21 gfxIODataBindSurface IN a0=836599 a1=3361 a3=0x4c24 a4=0x9d03 targetSid=341
+GLFIX21   matched surface 0x7c413ddf80 id=341 3354x1080 bpr=13568
+GLFIX21 setDrawableSurface sid=341 mode=0xc00 cdm=4 sw=0 sh=0
+GLFIX21   IOSurfaceLookup(341) -> 0x7c413ddf80 3354x1080 fmt=0x42475241
+GLFIX21 lookupIOSurfaceAtIndex:0 surface=0x7c413ddf80 sid=341 rc=2
+GLFIX21 lookupIOSurfaceAtIndex:1 surface=0x7c413ddf80 sid=341 rc=5
+GLFIX21 gfxIODataBindSurface IN a0=836599 a1=3361 a3=0x4c24 a4=0x9d03 targetSid=341
+GLFIX21   matched surface 0x7c42df9280 id=341 3354x1080 bpr=13568
+GLFIX21 setDrawableSurface sid=341 mode=0xc00 cdm=4 sw=0 sh=0
+GLFIX21   IOSurfaceLookup(341) -> 0x7c413ddf80 3354x1080 fmt=0x42475241
+GLFIX21 lookupIOSurfaceAtIndex:0 surface=0x7c413ddf80 sid=341 rc=3
+GLFIX21 lookupIOSurfaceAtIndex:1 surface=0x7c413ddf80 sid=341 rc=4
+UNSUPPORTED (log once): setProvokingVertexMode: unsupported!
+GLFIX21 mirror window started frame={{66, 16}, {1850, 1030}}
