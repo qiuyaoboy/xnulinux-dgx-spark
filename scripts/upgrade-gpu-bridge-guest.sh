@@ -14,9 +14,9 @@
 # 前置条件（客体）：Xcode CLT、Homebrew llvm@22/bison/flex、rustup nightly-2026-11-03 + rust-src，
 # 以及从 spark 分支 fetch-sources.sh 取得的 metal2vulkan / Vulkan-Headers / AdrenoMetal 源码。
 # 旧驱动备份在客体 /var/root/metal-YYYYMMDD-*，Blender 原始二进制备份在
-# /Users/xnu/blender-orig-backup/。
+# /Users/<GUEST_USER>/blender-orig-backup/。
 set -euo pipefail
-R="${1:-/Users/xnu/xnulinux-gpu/bridge-new}"
+R="${1:-/Users/<GUEST_USER>/xnulinux-gpu/bridge-new}"
 B=/Library/GPUBundles/XnuCpuMetal.bundle
 export PATH=/opt/homebrew/bin:$HOME/.cargo/bin:$PATH
 OBJCOPY=/opt/homebrew/opt/llvm@22/bin/llvm-objcopy

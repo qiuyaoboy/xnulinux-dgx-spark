@@ -67,7 +67,7 @@ v = '/opt/homebrew/lib/docker/cli-plugins'
 if v not in d['cliPluginsExtraDirs']: d['cliPluginsExtraDirs'].append(v)
 json.dump(d, open(p,'w'), indent=2)
 PY
-  docker context create linux-host --docker "host=tcp://192.168.77.1:2375" 2>/dev/null || true
+  docker context create linux-host --docker "host=tcp://<GUEST_GATEWAY_IP>:2375" 2>/dev/null || true
   docker context use linux-host 2>/dev/null || true
 fi
 

@@ -68,7 +68,7 @@ Upstream six-step build chain:
 | Page size / addressing | 4 KiB pages, 48-bit virtual addresses |
 | Memory | >= 16 GB, ~8 GB reserved for hosted XNU; DGX Spark has 128 GB with 16 GB reserved |
 | Kernel | Stock distribution arm64 4 KiB-page kernel; `fki.ko` / `xnu.ko` built for the running kernel |
-| Target machine | NVIDIA DGX Spark GB10, 20-core CPU / 128 GB RAM, Ubuntu 24.04 aarch64, kernel `7.0.0-1028-nvidia`, IP `10.23.174.238` |
+| Target machine | NVIDIA DGX Spark GB10, 20-core CPU / 128 GB RAM, Ubuntu 24.04 aarch64, kernel `7.0.0-1028-nvidia`, IP `<SPARK_IP>` |
 
 ### 2.2 Master-Disk Builder (This Apple Silicon MacBook, Physical Local Machine)
 
@@ -76,7 +76,7 @@ Upstream six-step build chain:
 - Local requirements: Apple Silicon (arm64), at least 100 GB free disk (150 GB recommended), >= 16 GB RAM, Xcode 27 installed with first launch and additional components completed (`open -a Xcode`, and `sudo xcodebuild -runFirstLaunch` if needed), plus Homebrew and `tart` ready.
 - The local host macOS must be 26.7 + Xcode 27.0 or macOS 27; on 26.5.1/26.6 + Xcode 27 beta, `VZMacOSInstaller` restoring a 27 IPSW stalls at 77-78% (this MacBook ran macOS 26.7.4, a fixed version).
 - Provide the official `UniversalMac_27.3_26C62_Restore.ipsw`; the repository and releases contain no Apple binaries.
-- The same MacBook also acts as the SSH / RealVNC client and transfer host for all subsequent steps (target Spark `10.23.174.238`).
+- The same MacBook also acts as the SSH / RealVNC client and transfer host for all subsequent steps (target Spark `<SPARK_IP>`).
 
 ### 2.3 Environment Check Scripts
 
@@ -96,11 +96,11 @@ less upstream/src/docs/production.md
 
 ## 3. Phase 1: DGX Spark Host Preparation
 
-Run all commands on Spark: `ssh -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238`. Reference directories under `/home/spark/xnulinux/`: `xnulinux-main` (upstream), `xnulinux-spark-main` (adaptation patches from <https://github.com/kk1987/xnulinux-spark>), `xnulinux` (active working tree).
+Run all commands on Spark: `ssh -i ~/.ssh/id_ed25519_xnulinux <HOST_USER>@<SPARK_IP>`. Reference directories under `/home/<HOST_USER>/xnulinux/`: `xnulinux-main` (upstream), `xnulinux-spark-main` (adaptation patches from <https://github.com/kk1987/xnulinux-spark>), `xnulinux` (active working tree).
 
 ### 3.1 Source Tree, 69 Patches, and Kernel Build
 
-Create the `spark` branch working tree based on `e5dd545` at `/home/spark/xnulinux/xnulinux`, apply the **69 patches** from `xnulinux-spark-main/patches/` (DGX Spark / GB10, EL1 FKI, dynamic `ZONE_MOVABLE`, NVMe queues, etc.), install dependencies such as `hfsprogs` and `lzfse`, then run:
+Create the `spark` branch working tree based on `e5dd545` at `/home/<HOST_USER>/xnulinux/xnulinux`, apply the **69 patches** from `xnulinux-spark-main/patches/` (DGX Spark / GB10, EL1 FKI, dynamic `ZONE_MOVABLE`, NVMe queues, etc.), install dependencies such as `hfsprogs` and `lzfse`, then run:
 
 ```bash
 ./scripts/vm-xnu-build.sh          # build kernel.macho and all native kexts
@@ -124,7 +124,7 @@ Run `sudo update-grub` and reboot; 48 GB is available as `ZONE_MOVABLE`. Key hos
 |---|---|
 | `/etc/xnulinux.conf` | Guest configuration: FKI dynamic ZONE_MOVABLE, 8 guest CPUs, 16 GB RAM, 1920x1080 framebuffer |
 | `/etc/systemd/system/xnulinux.service` + `.d/lan-route.conf` | Hosted service, enabled at boot, pulls in `xnu-vnc.service` |
-| `/etc/sudoers.d/xnulinux` | Passwordless sudo for `spark` (required by services) |
+| `/etc/sudoers.d/xnulinux` | Passwordless sudo for `<HOST_USER>` (required by services) |
 | `/etc/udev/rules.d/70-xnu-fb.rules` | Framebuffer device permissions |
 | `/etc/NetworkManager/conf.d/99-xnulinux.conf` | Prevent NetworkManager from managing the `xnu0` bridge |
 | `/usr/local/sbin/xnulinux-lan-route` | LAN routing helper |
@@ -145,7 +145,7 @@ Also install `blacktop/ipsw` v3.1.763 to `/usr/local/bin/ipsw`. Host graphics/in
 
 - `/opt/xnulinux/dist/XnuCpuMetal.bundle` (273 MB, Metal GPU plugin); `virglrenderer` 1.3.0 (GB10 GPU bridge / Venus).
 - `/usr/local/bin/xnu-vnc` + `xnu-vnc.service`: listens on `0.0.0.0:5903`, reads `/dev/xnu-fb` directly and injects input; password file `/etc/xnulinux/vnc-password`; starts with `-swap-alt-cmd`.
-- `spark-desktop-vnc.service` + `/usr/local/bin/spark-desktop-vnc`: dynamically discovers the `spark` user's Xorg display, probes it with `xdpyinfo`, then starts x11vnc on `5901`; `/etc/gdm3/custom.conf` enables `AutomaticLoginEnable=true` / `AutomaticLogin=spark` so the GNOME session is ready at boot.
+- `spark-desktop-vnc.service` + `/usr/local/bin/spark-desktop-vnc`: dynamically discovers the `<HOST_USER>` user's Xorg display, probes it with `xdpyinfo`, then starts x11vnc on `5901`; `/etc/gdm3/custom.conf` enables `AutomaticLoginEnable=true` / `AutomaticLogin=<HOST_USER>` so the GNOME session is ready at boot.
 - `~/.local/bin/`: `xnu-nfsd`, `xnu-docker`, `mac-gui`, `xnu-sdl-viewer`, `mac-key`, `xnu-shell`, `xnu-shell-vnc`, `xnu-clipd.py`, `xnu-trashd.py`, `xnu-brightnessd.py`, etc.
 - `xnu-shell-vnc.service`: user-level systemd unit running `Xvfb :99` + `xterm` (running `xnu-shell`) + `x11vnc` in the foreground, listening on `127.0.0.1:5902` only (`-rfbportv6 5902 -no6`), used for interactive serial-console access during the PureDarwin stage.
 
@@ -164,7 +164,7 @@ Download PureDarwin `v2026.12.1` `puredarwin-arm64-virt-minimal`, create `/var/l
 Open an interactive terminal in the project root on this MacBook, ensure Xcode first launch is complete, then work through the disk creation script together (full source in Appendix A.3):
 
 ```bash
-cd /Users/yqiu/WorkBuddy/2026-12-27-19-49-56/xnulinux
+cd <LOCAL_PROJECT_DIR>
 
 # One-time Xcode component setup (only if Xcode has not completed first launch locally)
 open -a Xcode
@@ -194,7 +194,7 @@ After configuring passwordless SSH from this MacBook to Spark, transfer the mast
 
 ```bash
 scp -i ~/.ssh/id_ed25519_xnulinux "$OUT/mac.img" "$OUT/mac.conf" "$OUT/trustcache.bin" \
-  spark@10.23.174.238:/var/lib/xnulinux/
+  <HOST_USER>@<SPARK_IP>:/var/lib/xnulinux/
 ```
 
 Once the original master disk exists, all subsequent disks can be produced fully automatically from the IPSW on the Linux side via `xnulinux-mkimage`, **requiring no Mac at all**; the original `mac.img` produced here and the rollback backup on Spark serve as the recovery baseline.
@@ -224,11 +224,11 @@ sudo journalctl -u xnulinux -n 30 --no-pager
 sudo journalctl -k --no-pager | grep "darwin console:" | tail -20
 ```
 
-The guest boots from `Macintosh HD` to the login desktop and receives DHCP `192.168.77.37`. Over the `/dev/xnu-chan0` console, enable sshd with `launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist` and add Spark's `~/.ssh/id_ed25519.pub` to `/Users/xnu/.ssh/authorized_keys`.
+The guest boots from `Macintosh HD` to the login desktop and receives DHCP `<GUEST_IP>`. Over the `/dev/xnu-chan0` console, enable sshd with `launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist` and add Spark's `~/.ssh/id_ed25519.pub` to `/Users/<GUEST_USER>/.ssh/authorized_keys`.
 
 ### 5.2 Guest Prerequisites: Passwordless sudo and CLT
 
-The guest's `/etc/sudoers` includes `#includedir /private/etc/sudoers.d`; write `/etc/sudoers.d/xnu-nopasswd` (`xnu ALL=(ALL) NOPASSWD:ALL`) from the `/dev/xnu-chan0` root console and validate with `visudo -cf`. Note that `/dev/xnu-chan0` limits single-line command length, so write long commands to a script first and invoke it with a short console command.
+The guest's `/etc/sudoers` includes `#includedir /private/etc/sudoers.d`; write `/etc/sudoers.d/xnu-nopasswd` (`<GUEST_USER> ALL=(ALL) NOPASSWD:ALL`) from the `/dev/xnu-chan0` root console and validate with `visudo -cf`. Note that `/dev/xnu-chan0` limits single-line command length, so write long commands to a script first and invoke it with a short console command.
 
 Non-interactive Xcode Command Line Tools installation:
 
@@ -273,7 +273,7 @@ After `sudo systemctl restart xnulinux`, `xnu-vnc` reports `1920x1080`, the gues
 2. Fetch `metal2vulkan e57bd01c` + 17 local patches via `fetch-sources.sh` from the `spark` branch and rebuild `libxnu_m2v.dylib` as a universal binary (arm64 + arm64e, 205 `xm2v_*` symbols, arm64e PAC-rewritten with `rust-pac-rewrite.py`).
 3. Apply `patches-metal2vulkan-xnulinux-lenient.patch` (Appendix B.1) to relax the strict `air.arg_type_size` and `VertexDescriptor::check_layouts` checks; PSO failures drop to 0.
 4. Use `scripts/upgrade-gpu-bridge-guest.sh` (Appendix A.7) to rebuild and install both the bridge and plugin in one pass (keeping a backup at `/var/root/metal-<timestamp>`).
-5. Blender side: preload `/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libLLVM.dylib` via `LSEnvironment` in `Info.plist`; make `supports_barycentric_whitelist` always true; clear `com.apple.quarantine` and re-sign. Original binary and Info.plist backup: `/Users/xnu/blender-orig-backup/` in the guest.
+5. Blender side: preload `/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libLLVM.dylib` via `LSEnvironment` in `Info.plist`; make `supports_barycentric_whitelist` always true; clear `com.apple.quarantine` and re-sign. Original binary and Info.plist backup: `/Users/<GUEST_USER>/blender-orig-backup/` in the guest.
 
 Verify: `/tmp/metal_vendor` prints `vendorName=NVIDIA`; both `open -a Safari https://example.com` and `open -a Blender` render normally (VNC screenshot confirms the full Blender 3D viewport and sidebar). **No macOS reboot is required**: restart the affected apps only (running processes still hold the old mapping).
 
@@ -283,12 +283,12 @@ Verify: `/tmp/metal_vendor` prints `vendorName=NVIDIA`; both `open -a Safari htt
 
 ### 7.1 Base Development Environment (Appendix A.2)
 
-Run `deploy-guest-env.sh` inside the guest as the auto-login admin user `xnu`. It installs Xcode CLT, Homebrew, core toolchains (git/gh/ripgrep/fzf/python@3.12/node@22/go/rustup/gradle/maven/openjdk@21/cmake/postgresql@17/redis/nginx/docker, etc.), 7 desktop casks (VS Code, Chrome, Firefox, iTerm2, Rectangle, The Unarchiver, VLC), package managers (uv/poetry/pnpm/yarn), and a Docker context `linux-host` pointing at `tcp://192.168.77.1:2375`. Verified result: 90 formulas + 7 casks.
+Run `deploy-guest-env.sh` inside the guest as the auto-login admin user `<GUEST_USER>`. It installs Xcode CLT, Homebrew, core toolchains (git/gh/ripgrep/fzf/python@3.12/node@22/go/rustup/gradle/maven/openjdk@21/cmake/postgresql@17/redis/nginx/docker, etc.), 7 desktop casks (VS Code, Chrome, Firefox, iTerm2, Rectangle, The Unarchiver, VLC), package managers (uv/poetry/pnpm/yarn), and a Docker context `linux-host` pointing at `tcp://<GUEST_GATEWAY_IP>:2375`. Verified result: 90 formulas + 7 casks.
 
 ### 7.2 Global PATH and Command Wrappers
 
 - `/etc/paths.d/homebrew` (`root:wheel 644`): `/opt/homebrew/bin` + `/opt/homebrew/sbin`, loaded by `path_helper` for all users' login shells (zsh/bash/sh).
-- `/etc/zshenv` (`root:wheel 644`): idempotently prepends `/opt/homebrew/bin:/opt/homebrew/sbin` and `/usr/local/bin` (`/usr/local/bin` first), covering non-login/non-interactive zsh and `ssh xnu@192.168.77.37 '...'` invocations.
+- `/etc/zshenv` (`root:wheel 644`): idempotently prepends `/opt/homebrew/bin:/opt/homebrew/sbin` and `/usr/local/bin` (`/usr/local/bin` first), covering non-login/non-interactive zsh and `ssh <GUEST_USER>@<GUEST_IP> '...'` invocations.
 - Created `/usr/local/bin` (`root:wheel 755`) with five `#!/bin/sh` wrappers (`root:wheel 755`, `exec` the real binary with `"$@"`): `google-chrome`, `code`, `soffice`, `gimp`, `gimp-console`. `gimp-console` resolves to the bundle's `gimp-console-2.10` symlink.
 - The `google-chrome` wrapper also injects `--remote-debugging-port=9222` and a dedicated `--user-data-dir="$HOME/Library/Application Support/Google/Chrome-CDP"` (Chrome 159 refuses remote debugging on the default profile; explicitly passed flags are not duplicated).
 
@@ -324,12 +324,12 @@ Versions: `flask 3.1.3`, `lxml 6.2.1`, `pillow 11.3.0`, `pyautogui 0.9.54`, `pyo
 | FreeCAD | 1.1.4 (`/Applications/FreeCAD.app`) | GLR blank-screen issue fixed by an app-local dylib plus launcher wrapper; system GPU bundle stays untouched, see Section 7.7 |
 | Chrome / VS Code / Firefox / iTerm2 / Rectangle / The Unarchiver / VLC | Homebrew casks | See automation interfaces below |
 
-- **DNS / startup notes**: add `192.168.77.37 xnulinux` to `/etc/hosts` (backup `/etc/hosts.bak.xnulinux-mdns`) to avoid GTK3 mDNS reverse lookups on awdl0/utun link-local addresses that delayed first launch ~90 s; `open -a` over SSH may hang and leave the app in `T` state, requiring `kill -CONT` or waiting for `open` to time out. Quarantine attributes were cleared for all three large apps.
+- **DNS / startup notes**: add `<GUEST_IP> xnulinux` to `/etc/hosts` (backup `/etc/hosts.bak.xnulinux-mdns`) to avoid GTK3 mDNS reverse lookups on awdl0/utun link-local addresses that delayed first launch ~90 s; `open -a` over SSH may hang and leave the app in `T` state, requiring `kill -CONT` or waiting for `open` to time out. Quarantine attributes were cleared for all three large apps.
 
 ### 7.5 Automation Interfaces, Configuration, Fonts, and Extensions
 
 1. **Chrome CDP (9222)**: wrapper injects `--remote-debugging-port=9222` with a dedicated profile; added login LaunchAgent `~/Library/LaunchAgents/com.xnulinux.chrome-cdp.plist`; `http://127.0.0.1:9222/json/version` returns Chrome 159.0.8154.113 CDP 1.3 on `127.0.0.1:9222` only.
-2. **VLC HTTP (8080)**: macOS VLC 3.0.24 reads `~/Library/Preferences/org.videolan.vlc/vlcrc` (not `~/Library/Application Support/vlc/vlcrc`, which is symlinked to it). Set `extraintf=http`, `http-host=0.0.0.0`, `http-port=8080`, `http-password=password`; added `com.xnulinux.vlc-http.plist` with `KeepAlive=true`; `curl -u :password http://127.0.0.1:8080/requests/status.xml` returns `<apiversion>3</apiversion>`.
+2. **VLC HTTP (8080)**: macOS VLC 3.0.24 reads `~/Library/Preferences/org.videolan.vlc/vlcrc` (not `~/Library/Application Support/vlc/vlcrc`, which is symlinked to it). Set `extraintf=http`, `http-host=0.0.0.0`, `http-port=8080`, `http-password=<VLC_HTTP_PASSWORD>`; added `com.xnulinux.vlc-http.plist` with `KeepAlive=true`; `curl -u :<VLC_HTTP_PASSWORD> http://127.0.0.1:8080/requests/status.xml` returns `<apiversion>3</apiversion>`.
 3. **VS Code**: `~/Library/Application Support/Code/User/settings.json` disables Workspace Trust (`security.workspace.trust.enabled=false`, `startupPrompt=never`, `emptyWindow=false`); installed `eval-0.0.1.vsix` from inside `vs_code/.../vscodeEvalExtension.zip` in the HuggingFace dataset `xlangai/ubuntu_osworld_file_cache` (revision `5299cebfeab1a61d5e877877aa7383595f37a512`). `code --list-extensions --show-versions` returns `undefined_publisher.eval@0.0.1`.
 4. **LibreOffice default OOXML formats**: in `~/Library/Application Support/LibreOffice/4/user/registrymodifications.xcu` (backup `registrymodifications.xcu.bak.xnulinux-ooxml`), write 3 `ooSetupFactoryDefaultFilter` items: Writer -> `MS Word 2007 XML`, Calc -> `Calc MS Excel 2007 XML`, Impress -> `Impress MS PowerPoint 2007 XML`, plus `WarnAlienFormat=false`. XML validated.
 5. **Fonts**: download `fonts_20250608_fixed.zip` (82,301,614 bytes, SHA-256 `3c6c9d4c...14875c`) from the root of the same HuggingFace dataset; contains 505 `.ttf/.otf` files in 42 subdirectories. Extract the original tree to `~/Library/Fonts/fonts_20250608_fixed/` and flatten all 505 font files into `~/Library/Fonts/` (deduplicating identical-content name collisions among 10 duplicates), keeping the original zip at `~/Library/Fonts/fonts_20250608_fixed.zip`. After `/opt/homebrew/bin/fc-cache -f ~/Library/Fonts`, `fc-match "Paytone One"` resolves to `~/Library/Fonts/PaytoneOne-Regular.ttf`, and `CTFontCreateWithName` resolves Paytone One, Cambria, Poppins, Inter, Open Sans, Lato, Roboto, Montserrat, Microsoft JhengHei, etc.
@@ -413,16 +413,16 @@ sudo codesign -s - --force /Applications/FreeCAD.app
 
 | Item | Result |
 |---|---|
-| Network and Apple endpoints | DHCP `192.168.77.37`, gateway `192.168.77.1`; `idmsa.apple.com` 200, `buy.itunes.apple.com` 200, `itunes.apple.com` 301 (HTTP 403 on the `appleid.apple.com` root path is normal) |
+| Network and Apple endpoints | DHCP `<GUEST_IP>`, gateway `<GUEST_GATEWAY_IP>`; `idmsa.apple.com` 200, `buy.itunes.apple.com` 200, `itunes.apple.com` 301 (HTTP 403 on the `appleid.apple.com` root path is normal) |
 | Time synchronization | Network time enabled, guest clock matches current time, time zone `US/Pacific`; Apple ID sign-in is sensitive to clock drift, and this check passes |
-| GUI session and keychain | Auto-login user `xnu`, both `/etc/kcpassword` and `~/Library/Keychains/login.keychain-db` present, `com.apple.loginwindow` running |
+| GUI session and keychain | Auto-login user `<GUEST_USER>`, both `/etc/kcpassword` and `~/Library/Keychains/login.keychain-db` present, `com.apple.loginwindow` running |
 | System permissions | The four TCC permissions configured in Section 7.6 are active and are not a blocker for Apple ID sign-in |
 
 **Sign-in procedure**
 
-1. Connect to `10.23.174.238:5903` with RealVNC to open the macOS desktop, then sign in under **System Settings -> Apple Account / iCloud / App Store**. **Do not attempt this over SSH**: under SSH, `security show-keychain-info` reports `User interaction is not allowed` and `login.keychain-db` stays locked, so the sign-in, two-factor code, and "Trust this computer" dialogs cannot appear.
-2. Ensure the login keychain password matches the account password (both `xnulinux` by default). If the keychain password was changed separately, sync it first via **Keychain Access -> Change Keychain Password**, otherwise Apple ID credentials cannot be stored and sign-in will be requested repeatedly.
-3. Enter the Apple ID password, supply the 6-digit verification code from a trusted device, and when prompted "Trust this computer", choose Trust and enter `xnulinux` to store the device credential in the keychain.
+1. Connect to `<SPARK_IP>:5903` with RealVNC to open the macOS desktop, then sign in under **System Settings -> Apple Account / iCloud / App Store**. **Do not attempt this over SSH**: under SSH, `security show-keychain-info` reports `User interaction is not allowed` and `login.keychain-db` stays locked, so the sign-in, two-factor code, and "Trust this computer" dialogs cannot appear.
+2. Ensure the login keychain password matches the account password (both `<GUEST_PASSWORD>` by default). If the keychain password was changed separately, sync it first via **Keychain Access -> Change Keychain Password**, otherwise Apple ID credentials cannot be stored and sign-in will be requested repeatedly.
+3. Enter the Apple ID password, supply the 6-digit verification code from a trusted device, and when prompted "Trust this computer", choose Trust and enter `<GUEST_PASSWORD>` to store the device credential in the keychain.
 
 **Apple Account adaptation patches already applied**
 
@@ -430,7 +430,7 @@ Among the 69 patches from `xnulinux-spark` (<https://github.com/kk1987/xnulinux-
 
 **Hardware trust-chain limitation (important)**
 
-The guest reports hardware identity `VirtualMac2,1`, serial `XN16E3DB9001`, chip `Cortex-X925`, and OS Loader `xnulinux-m2`, with **no Secure Enclave** (`AppleSEP` / `SecureEnclave` counts are both 0 in `ioreg`). This mainly affects services requiring proof from a real Mac's Secure Enclave (such as FaceTime and iMessage server registration, plus Find My and Apple Pay), which is a hardware trust-chain and Apple server-policy limitation that cannot be enabled by a local switch or legitimately bypassed. For mail, use Thunderbird with IMAP/SMTP instead; if a specific GUI error appears, use it to distinguish network/keychain problems from a rejected device attestation.
+The guest reports hardware identity `VirtualMac2,1`, serial `<GUEST_SERIAL>`, chip `Cortex-X925`, and OS Loader `<GUEST_OS_LOADER>`, with **no Secure Enclave** (`AppleSEP` / `SecureEnclave` counts are both 0 in `ioreg`). This mainly affects services requiring proof from a real Mac's Secure Enclave (such as FaceTime and iMessage server registration, plus Find My and Apple Pay), which is a hardware trust-chain and Apple server-policy limitation that cannot be enabled by a local switch or legitimately bypassed. For mail, use Thunderbird with IMAP/SMTP instead; if a specific GUI error appears, use it to distinguish network/keychain problems from a rejected device attestation.
 
 ---
 
@@ -448,18 +448,18 @@ The guest reports hardware identity `VirtualMac2,1`, serial `XN16E3DB9001`, chip
 | `8080` | VLC HTTP (`<apiversion>3</apiversion>`) |
 | `9222` | Chrome CDP (`127.0.0.1` only) |
 
-Both desktops use classic VNC Authentication (RFB 003.008, security type 2, no TLS). RealVNC Viewer 7.x requires setting **File -> Preferences -> Expert -> Encryption** to `Server` or `PreferOff`; the default `AlwaysMaximum` produces `No matching security types`. A more secure alternative is to change `xnu-vnc.service` back to `-listen 127.0.0.1` and use an SSH tunnel: `ssh -N -L 5903:127.0.0.1:5903 -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238`.
+Both desktops use classic VNC Authentication (RFB 003.008, security type 2, no TLS). RealVNC Viewer 7.x requires setting **File -> Preferences -> Expert -> Encryption** to `Server` or `PreferOff`; the default `AlwaysMaximum` produces `No matching security types`. A more secure alternative is to change `xnu-vnc.service` back to `-listen 127.0.0.1` and use an SSH tunnel: `ssh -N -L 5903:127.0.0.1:5903 -i ~/.ssh/id_ed25519_xnulinux <HOST_USER>@<SPARK_IP>`.
 
 Access commands:
 
 ```bash
-ssh -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238                    # Spark host
-ssh -i ~/.ssh/id_ed25519 xnu@192.168.77.37                               # macOS guest
-open vnc://10.23.174.238:5903                                            # macOS desktop
-# Ubuntu desktop: connect VNC client to 10.23.174.238::5901 (or single colon :1)
+ssh -i ~/.ssh/id_ed25519_xnulinux <HOST_USER>@<SPARK_IP>                    # Spark host
+ssh -i ~/.ssh/id_ed25519 <GUEST_USER>@<GUEST_IP>                               # macOS guest
+open vnc://<SPARK_IP>:5903                                            # macOS desktop
+# Ubuntu desktop: connect VNC client to <SPARK_IP>::5901 (or single colon :1)
 ```
 
-Boot persistence: `xnulinux.service` (which pulls in `xnu-vnc.service` via `WantedBy=xnulinux.service`) and `spark-desktop-vnc.service` are enabled in `multi-user.target`; GDM autologin for `spark` is enabled; `/usr/local/bin/spark-desktop-vnc` discovers the X11 socket dynamically rather than assuming `:0` or `:1`. A full Spark reboot was verified to restore all ports automatically.
+Boot persistence: `xnulinux.service` (which pulls in `xnu-vnc.service` via `WantedBy=xnulinux.service`) and `spark-desktop-vnc.service` are enabled in `multi-user.target`; GDM autologin for `<HOST_USER>` is enabled; `/usr/local/bin/spark-desktop-vnc` discovers the X11 socket dynamically rather than assuming `:0` or `:1`. A full Spark reboot was verified to restore all ports automatically.
 
 ### 8.2 Rollback Backup Created in This Run
 
@@ -479,7 +479,7 @@ sudo systemctl start xnulinux xnu-vnc
 **Roll back to the backup** (stop, verify, overwrite, start):
 
 ```bash
-ssh -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238 "ssh -i ~/.ssh/id_ed25519 xnu@192.168.77.37 'sudo shutdown -h now'" || true
+ssh -i ~/.ssh/id_ed25519_xnulinux <HOST_USER>@<SPARK_IP> "ssh -i ~/.ssh/id_ed25519 <GUEST_USER>@<GUEST_IP> 'sudo shutdown -h now'" || true
 sudo systemctl stop xnulinux xnu-vnc
 cd /var/lib/xnulinux/backups/rollback-20261230-145607 && sha256sum -c SHA256SUMS
 sudo cp --sparse=always -p mac.img /var/lib/xnulinux/mac.img
@@ -491,7 +491,7 @@ sudo systemctl start xnulinux xnu-vnc
 ### 8.3 Verification Command
 
 ```bash
-ssh spark@10.23.174.238 'cat /proc/cmdline; systemctl is-active xnulinux xnu-vnc spark-desktop-vnc; \
+ssh <HOST_USER>@<SPARK_IP> 'cat /proc/cmdline; systemctl is-active xnulinux xnu-vnc spark-desktop-vnc; \
   systemctl --user is-active xnu-shell-vnc.service; \
   ss -ltnp | grep -E "5901|5902|5903"; \
   lsmod | grep -E "^(fki|xnu) "; \
@@ -648,7 +648,7 @@ fi
 #!/bin/bash
 # Run once on an Apple Silicon Mac (macOS 26.7 + Xcode 27.0 or macOS 27 host) to create the first macOS 27.3 system disk for xnulinux.
 # Target: this Apple Silicon MacBook (local interactive disk creation).
-# Outputs: mac.img / mac.conf / trustcache.bin, then transfer to DGX Spark (10.23.174.238).
+# Outputs: mac.img / mac.conf / trustcache.bin, then transfer to DGX Spark (<SPARK_IP>).
 set -euo pipefail
 
 W="${W:-$HOME/xnulinux-first-disk}"
@@ -809,8 +809,8 @@ bash "$PATCHED"
 echo "=== Done; outputs are ==="
 ls -lh "$OUT"
 echo
-echo "Transfer these three files to DGX Spark (10.23.174.238):"
-echo "  scp -i ~/.ssh/id_ed25519_xnulinux $OUT/mac.img $OUT/mac.conf $OUT/trustcache.bin spark@10.23.174.238:/var/lib/xnulinux/"
+echo "Transfer these three files to DGX Spark (<SPARK_IP>):"
+echo "  scp -i ~/.ssh/id_ed25519_xnulinux $OUT/mac.img $OUT/mac.conf $OUT/trustcache.bin <HOST_USER>@<SPARK_IP>:/var/lib/xnulinux/"
 echo "(After creating the master disk on this MacBook, continue the transfer and deployment from this same machine)"
 ```
 
@@ -1024,7 +1024,7 @@ v = '/opt/homebrew/lib/docker/cli-plugins'
 if v not in d['cliPluginsExtraDirs']: d['cliPluginsExtraDirs'].append(v)
 json.dump(d, open(p,'w'), indent=2)
 PY
-  docker context create linux-host --docker "host=tcp://192.168.77.1:2375" 2>/dev/null || true
+  docker context create linux-host --docker "host=tcp://<GUEST_GATEWAY_IP>:2375" 2>/dev/null || true
   docker context use linux-host 2>/dev/null || true
 fi
 
@@ -1047,12 +1047,12 @@ echo "=== DONE $(date) ==="
 # MTLReleaseAssertionFailure (line 405) -> SIGABRT。The patch makes vendorName return the host GPU vendor.
 #
 # Usage (guest root)：
-#   SRC_TREE=/Users/xnu/xnulinux-gpu   # containing src/, scripts/build-plugin-guest.sh, out/libxnu_m2v.dylib
+#   SRC_TREE=/Users/<GUEST_USER>/xnulinux-gpu   # containing src/, scripts/build-plugin-guest.sh, out/libxnu_m2v.dylib
 #   sudo bash scripts/update-gpu-driver-guest.sh "$SRC_TREE" [backup label]
 set -euo pipefail
-TREE="${1:-/Users/xnu/xnulinux-gpu}"
+TREE="${1:-/Users/<GUEST_USER>/xnulinux-gpu}"
 LABEL="${2:-$(date +%Y%m%d-%H%M)}"
-PATCH="${3:-/Users/xnu/xnulinux-gpu/patches-xnucpumetal-vendorname.patch}"
+PATCH="${3:-/Users/<GUEST_USER>/xnulinux-gpu/patches-xnucpumetal-vendorname.patch}"
 B=/Library/GPUBundles/XnuCpuMetal.bundle
 
 if [ ! -f "$TREE/out/libxnu_m2v.dylib" ]; then
@@ -1086,9 +1086,9 @@ echo "Verify: /tmp/metal_vendor should print vendorName=NVIDIA and Safari should
 # Prerequisites (guest)：Xcode CLT、Homebrew llvm@22/bison/flex、rustup nightly-2026-11-03 + rust-src，
 # plus metal2vulkan / Vulkan-Headers / AdrenoMetal sources fetched by spark branch fetch-sources.sh.
 # Old drivers are backed up in guest /var/root/metal-YYYYMMDD-*, original Blender binary in
-# /Users/xnu/blender-orig-backup/。
+# /Users/<GUEST_USER>/blender-orig-backup/。
 set -euo pipefail
-R="${1:-/Users/xnu/xnulinux-gpu/bridge-new}"
+R="${1:-/Users/<GUEST_USER>/xnulinux-gpu/bridge-new}"
 B=/Library/GPUBundles/XnuCpuMetal.bundle
 export PATH=/opt/homebrew/bin:$HOME/.cargo/bin:$PATH
 OBJCOPY=/opt/homebrew/opt/llvm@22/bin/llvm-objcopy
@@ -1377,7 +1377,7 @@ Key lines in `~/Library/Preferences/org.videolan.vlc/vlcrc` (`~/Library/Applicat
 extraintf=http
 http-host=0.0.0.0
 http-port=8080
-http-password=password
+http-password=<VLC_HTTP_PASSWORD>
 ```
 
 `~/Library/LaunchAgents/com.xnulinux.vlc-http.plist` (`KeepAlive=true` keeps port 8080 available):

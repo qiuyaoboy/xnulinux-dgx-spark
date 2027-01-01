@@ -26,7 +26,7 @@
 - 命令行工具：当时 `xcode-select` 提示未安装 Xcode Command Line Tools；Homebrew 与 `tart` 未安装。
 - 结论：
   - **可作为首盘制作机**：macOS 26.7.4 属于已修复 `VZMacOSInstaller` 77–78% 卡死的版本，磁盘空间充足；装好 CLT + Homebrew + `tart` 后即可运行 `scripts/make-first-macos-disk.sh`。
-  - **不可作为托管宿主机**：实际构建 `fki.ko`/`xnu.ko` 与启动托管 macOS 需 arm64 Linux 环境（目标为 DGX Spark `10.23.174.238`，或本机上用 krunkit 跑 arm64 Linux VM）。
+  - **不可作为托管宿主机**：实际构建 `fki.ko`/`xnu.ko` 与启动托管 macOS 需 arm64 Linux 环境（目标为 DGX Spark `<SPARK_IP>`，或本机上用 krunkit 跑 arm64 Linux VM）。
 
 ## 本机最终核对（2027-01-01）
 

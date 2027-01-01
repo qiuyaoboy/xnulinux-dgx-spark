@@ -1,6 +1,6 @@
 # FreeCAD 在 xnuLinux macOS 上白屏问题的定位与修复
 
-> 目标环境：DGX Spark（ARM64 Ubuntu 宿主）+ xnuLinux macOS 27.3 arm64 guest（`192.168.77.37`，VNC `5903`，1920×1080）
+> 目标环境：DGX Spark（ARM64 Ubuntu 宿主）+ xnuLinux macOS 27.3 arm64 guest（`<GUEST_IP>`，VNC `5903`，1920×1080）
 > 目标应用：FreeCAD 1.1.4（`/Applications/FreeCAD.app`）
 > 文档日期：2027-01-01
 > 结论：**已修复**。无需手工注入，`open -a FreeCAD` 或双击 `FreeCAD.app` 即可显示完整界面，工具栏全部按钮可见且可交互；系统 `XnuCpuMetal.bundle` 已恢复原版。
@@ -65,7 +65,7 @@ FreeCAD (Qt 6 / QRhi / OpenGL)
 - `/System/Library/Extensions/AppleMetalOpenGLRenderer.bundle/Contents/MacOS/AppleMetalOpenGLRenderer`
   - 反汇编：`/System/Volumes/Data/private/tmp/glr.asm`
   - `GLDLibrary` 全局：`image base + 0x68ec8`；`+0x20 = gfxIODataFlush`，`+0x28 = gfxIODataBindSurface`
-- `/System/Volumes/Data/Users/xnu/xnulinux-gpu/bridge-new/src/xnu-cpu-metal-bundle/`
+- `/System/Volumes/Data/Users/<GUEST_USER>/xnulinux-gpu/bridge-new/src/xnu-cpu-metal-bundle/`
   - `XnuCpuMetalShim.h`：`resolveStub` 打印 `XnuCpuMetal: <prog>: stubbed <Class> <selector>`
   - `XnuCpuMetalPlugin.mm`：`xcmNewTextureOverIOSurface`（约 5285 行）、`xcmDev_newTextureIOSurface`（约 5380 行）、`-[XcmTexture xcmViewWithPixelFormat:...]`（约 1245 行）
 - `/System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/libGFXShared.dylib`：`gfxIODataBindSurface`

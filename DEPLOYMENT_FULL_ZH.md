@@ -68,7 +68,7 @@
 | 页大小 / 地址 | 4 KiB 页、48-bit 虚拟地址 |
 | 内存 | ≥ 16 GB，约 8 GB 预留给托管 XNU；DGX Spark 为 128 GB，预留 16 GB |
 | 内核 | 发行版原生 arm64 4 KiB 页内核；`fki.ko` / `xnu.ko` 需针对运行中的内核编译 |
-| 目标机 | NVIDIA DGX Spark GB10，20 核 CPU / 128 GB RAM，Ubuntu 24.04 aarch64，内核 `7.0.0-1028-nvidia`，IP `10.23.174.238` |
+| 目标机 | NVIDIA DGX Spark GB10，20 核 CPU / 128 GB RAM，Ubuntu 24.04 aarch64，内核 `7.0.0-1028-nvidia`，IP `<SPARK_IP>` |
 
 ### 2.2 母盘制作机（当前 Apple Silicon MacBook，实体本机）
 
@@ -76,7 +76,7 @@
 - 本机要求：Apple Silicon（arm64），可用磁盘 ≥ 100 GB（建议 150 GB），内存 ≥ 16 GB；已安装 Xcode 27 并完成首次启动与附加组件安装（`open -a Xcode`，必要时 `sudo xcodebuild -runFirstLaunch`），Homebrew 与 `tart` 就绪。
 - 本机宿主 macOS 版本必须为 26.7 + Xcode 27.0 或 macOS 27；26.5.1/26.6 + Xcode 27 beta 时期 `VZMacOSInstaller` 恢复 27 IPSW 会卡在 77–78%（本次本机为 macOS 26.7.4，属于已修复版本）。
 - 自备官方 `UniversalMac_27.3_26C62_Restore.ipsw`；仓库与 release 均不含苹果二进制。
-- 同一台 MacBook 还承担后续全部 SSH / RealVNC 客户端与传盘工作（目标 Spark `10.23.174.238`）。
+- 同一台 MacBook 还承担后续全部 SSH / RealVNC 客户端与传盘工作（目标 Spark `<SPARK_IP>`）。
 
 ### 2.3 环境检查脚本
 
@@ -96,11 +96,11 @@ less upstream/src/docs/production.md
 
 ## 3. 阶段一：DGX Spark 主机准备
 
-所有命令在 Spark 上执行：`ssh -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238`。参考目录：`/home/spark/xnulinux/` 下的 `xnulinux-main`（上游）、`xnulinux-spark-main`（适配补丁集，源自 <https://github.com/kk1987/xnulinux-spark>）、`xnulinux`（实际工作树）。
+所有命令在 Spark 上执行：`ssh -i ~/.ssh/id_ed25519_xnulinux <HOST_USER>@<SPARK_IP>`。参考目录：`/home/<HOST_USER>/xnulinux/` 下的 `xnulinux-main`（上游）、`xnulinux-spark-main`（适配补丁集，源自 <https://github.com/kk1987/xnulinux-spark>）、`xnulinux`（实际工作树）。
 
 ### 3.1 源码树、69 个补丁与内核构建
 
-在 `/home/spark/xnulinux/xnulinux` 建立基于 `e5dd545` 的 `spark` 分支工作树，应用 `xnulinux-spark-main/patches/` 中 **69 个补丁**（DGX Spark / GB10、EL1 FKI、动态 `ZONE_MOVABLE`、NVMe 队列等），安装 `hfsprogs`、`lzfse` 等依赖，然后执行：
+在 `/home/<HOST_USER>/xnulinux/xnulinux` 建立基于 `e5dd545` 的 `spark` 分支工作树，应用 `xnulinux-spark-main/patches/` 中 **69 个补丁**（DGX Spark / GB10、EL1 FKI、动态 `ZONE_MOVABLE`、NVMe 队列等），安装 `hfsprogs`、`lzfse` 等依赖，然后执行：
 
 ```bash
 ./scripts/vm-xnu-build.sh          # 编译 kernel.macho 与全部原生 kext
@@ -124,7 +124,7 @@ GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT kvm-arm.mode=nvhe nokasl
 |---|---|
 | `/etc/xnulinux.conf` | 客体配置：FKI 动态 ZONE_MOVABLE、8 客体 CPU、16 GB RAM、1920×1080 framebuffer |
 | `/etc/systemd/system/xnulinux.service` + `.d/lan-route.conf` | 托管服务，开机自启，拉起 `xnu-vnc.service` |
-| `/etc/sudoers.d/xnulinux` | `spark` 免密 sudo（服务需要） |
+| `/etc/sudoers.d/xnulinux` | `<HOST_USER>` 免密 sudo（服务需要） |
 | `/etc/udev/rules.d/70-xnu-fb.rules` | framebuffer 设备权限 |
 | `/etc/NetworkManager/conf.d/99-xnulinux.conf` | `xnu0` 网桥不接管 |
 | `/usr/local/sbin/xnulinux-lan-route` | LAN 路由辅助 |
@@ -145,7 +145,7 @@ GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT kvm-arm.mode=nvhe nokasl
 
 - `/opt/xnulinux/dist/XnuCpuMetal.bundle`（273 MB，Metal GPU 插件）；`virglrenderer` 1.3.0（GB10 GPU 桥 / Venus）。
 - `/usr/local/bin/xnu-vnc` + `xnu-vnc.service`：监听 `0.0.0.0:5903`，直读 `/dev/xnu-fb` 并注入输入，密码文件 `/etc/xnulinux/vnc-password`，启动参数含 `-swap-alt-cmd`。
-- `spark-desktop-vnc.service` + `/usr/local/bin/spark-desktop-vnc`：动态发现 `spark` 用户的 Xorg 显示并用 `xdpyinfo` 探活后启动 x11vnc，监听 `5901`；`/etc/gdm3/custom.conf` 开启 `AutomaticLoginEnable=true` / `AutomaticLogin=spark` 保证开机后 GNOME 会话就绪。
+- `spark-desktop-vnc.service` + `/usr/local/bin/spark-desktop-vnc`：动态发现 `<HOST_USER>` 用户的 Xorg 显示并用 `xdpyinfo` 探活后启动 x11vnc，监听 `5901`；`/etc/gdm3/custom.conf` 开启 `AutomaticLoginEnable=true` / `AutomaticLogin=<HOST_USER>` 保证开机后 GNOME 会话就绪。
 - `~/.local/bin/`：`xnu-nfsd`、`xnu-docker`、`mac-gui`、`xnu-sdl-viewer`、`mac-key`、`xnu-shell`、`xnu-shell-vnc`、`xnu-clipd.py`、`xnu-trashd.py`、`xnu-brightnessd.py` 等。
 - `xnu-shell-vnc.service`：用户级 systemd，`Xvfb :99` + `xterm`（运行 `xnu-shell`）+ `x11vnc`，仅监听 `127.0.0.1:5902`（`-rfbportv6 5902 -no6`），用于 PureDarwin 阶段的串口控制台交互。
 
@@ -164,7 +164,7 @@ GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT kvm-arm.mode=nvhe nokasl
 在本机项目根目录打开交互终端，确认 Xcode 已完成首次启动，随后与我们协作运行制盘脚本（全文见附录 A.3）：
 
 ```bash
-cd /Users/yqiu/WorkBuddy/2026-12-27-19-49-56/xnulinux
+cd <LOCAL_PROJECT_DIR>
 
 # 一次性的 Xcode 组件准备（若本机 Xcode 尚未首次启动时执行）
 open -a Xcode
@@ -194,7 +194,7 @@ XNU_SRC="$PWD/upstream/src" bash scripts/make-first-macos-disk.sh
 
 ```bash
 scp -i ~/.ssh/id_ed25519_xnulinux "$OUT/mac.img" "$OUT/mac.conf" "$OUT/trustcache.bin" \
-  spark@10.23.174.238:/var/lib/xnulinux/
+  <HOST_USER>@<SPARK_IP>:/var/lib/xnulinux/
 ```
 
 拿到原始母盘之后，后续新盘可由 Linux 侧的 `xnulinux-mkimage` 从 IPSW 全自动产出，**不再需要 Mac 参与**；本机产出的原始 `mac.img` 与 Spark 上的回滚备份则是后续恢复的基线。
@@ -224,11 +224,11 @@ sudo journalctl -u xnulinux -n 30 --no-pager
 sudo journalctl -k --no-pager | grep "darwin console:" | tail -20
 ```
 
-客体从 `Macintosh HD` 引导至登录桌面，DHCP 分配 `192.168.77.37`。通过 `/dev/xnu-chan0` 控制台执行 `launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist` 开启 sshd，并把 Spark 的 `~/.ssh/id_ed25519.pub` 写入 `/Users/xnu/.ssh/authorized_keys`。
+客体从 `Macintosh HD` 引导至登录桌面，DHCP 分配 `<GUEST_IP>`。通过 `/dev/xnu-chan0` 控制台执行 `launchctl bootstrap system /System/Library/LaunchDaemons/ssh.plist` 开启 sshd，并把 Spark 的 `~/.ssh/id_ed25519.pub` 写入 `/Users/<GUEST_USER>/.ssh/authorized_keys`。
 
 ### 5.2 客体前置：免密 sudo 与 CLT
 
-客体的 `/etc/sudoers` 含 `#includedir /private/etc/sudoers.d`，经 `/dev/xnu-chan0` root 控制台写入 `/etc/sudoers.d/xnu-nopasswd`（`xnu ALL=(ALL) NOPASSWD:ALL`，用 `visudo -cf` 校验）。注意 `/dev/xnu-chan0` 单行命令长度有限，长命令应先写成脚本再由控制台短命令执行。
+客体的 `/etc/sudoers` 含 `#includedir /private/etc/sudoers.d`，经 `/dev/xnu-chan0` root 控制台写入 `/etc/sudoers.d/xnu-nopasswd`（`<GUEST_USER> ALL=(ALL) NOPASSWD:ALL`，用 `visudo -cf` 校验）。注意 `/dev/xnu-chan0` 单行命令长度有限，长命令应先写成脚本再由控制台短命令执行。
 
 非交互安装 Xcode Command Line Tools：
 
@@ -273,7 +273,7 @@ XNU_ARGS="fb_width=1920 fb_height=1080 fb_max_width=1920 fb_max_height=1080"
 2. 从 `spark` 分支 `fetch-sources.sh` 获取 `metal2vulkan e57bd01c` + 17 个补丁，重建 `libxnu_m2v.dylib`（arm64 + arm64e 通用二进制，205 个 `xm2v_*` 符号，arm64e 经 `rust-pac-rewrite.py` PAC 重写）。
 3. 应用 `patches-metal2vulkan-xnulinux-lenient.patch`（附录 B.1）放宽 `air.arg_type_size` 与 `VertexDescriptor::check_layouts` 两处严格校验，PSO 失败降为 0。
 4. 用 `scripts/upgrade-gpu-bridge-guest.sh`（附录 A.7）一次完成桥接层与插件重建及安装（保留备份 `/var/root/metal-<时间戳>`）。
-5. Blender 侧：`Info.plist` 的 `LSEnvironment` 预载 `/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libLLVM.dylib`；将 `supports_barycentric_whitelist` 改为恒真；清除 `com.apple.quarantine` 后重签名。原始二进制与 Info.plist 备份在客体 `/Users/xnu/blender-orig-backup/`。
+5. Blender 侧：`Info.plist` 的 `LSEnvironment` 预载 `/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/libLLVM.dylib`；将 `supports_barycentric_whitelist` 改为恒真；清除 `com.apple.quarantine` 后重签名。原始二进制与 Info.plist 备份在客体 `/Users/<GUEST_USER>/blender-orig-backup/`。
 
 验证：`/tmp/metal_vendor` 输出 `vendorName=NVIDIA`；`open -a Safari https://example.com` 与 `open -a Blender` 均正常渲染，VNC 截图确认 Blender 3D 视口/侧栏完整显示。**无需重启 macOS**：替换文件后重新启动对应 App 即可生效（已运行进程仍持有旧映射）。
 
@@ -283,12 +283,12 @@ XNU_ARGS="fb_width=1920 fb_height=1080 fb_max_width=1920 fb_max_height=1080"
 
 ### 7.1 基础开发环境（附录 A.2）
 
-在客体中以自动登录管理员用户 `xnu` 运行 `deploy-guest-env.sh`，完成：Xcode CLT、Homebrew、核心命令行工具链（git/gh/ripgrep/fzf/python@3.12/node@22/go/rustup/gradle/maven/openjdk@21/cmake/postgresql@17/redis/nginx/docker 等）、7 个桌面 cask（VS Code、Chrome、Firefox、iTerm2、Rectangle、The Unarchiver、VLC）、包管理器（uv/poetry/pnpm/yarn）与指向主机 `tcp://192.168.77.1:2375` 的 Docker context `linux-host`。实测安装 90 个 formula + 7 个 cask。
+在客体中以自动登录管理员用户 `<GUEST_USER>` 运行 `deploy-guest-env.sh`，完成：Xcode CLT、Homebrew、核心命令行工具链（git/gh/ripgrep/fzf/python@3.12/node@22/go/rustup/gradle/maven/openjdk@21/cmake/postgresql@17/redis/nginx/docker 等）、7 个桌面 cask（VS Code、Chrome、Firefox、iTerm2、Rectangle、The Unarchiver、VLC）、包管理器（uv/poetry/pnpm/yarn）与指向主机 `tcp://<GUEST_GATEWAY_IP>:2375` 的 Docker context `linux-host`。实测安装 90 个 formula + 7 个 cask。
 
 ### 7.2 全局 PATH 与命令 wrapper
 
 - `/etc/paths.d/homebrew`（`root:wheel 644`）：`/opt/homebrew/bin` + `/opt/homebrew/sbin`，由 `path_helper` 对所有用户的登录 shell 生效。
-- `/etc/zshenv`（`root:wheel 644`）：带幂等 guard 前置 `/opt/homebrew/bin:/opt/homebrew/sbin` 与 `/usr/local/bin`（`/usr/local/bin` 优先），覆盖非登录/非交互 zsh 与 `ssh xnu@192.168.77.37 '...'` 场景。
+- `/etc/zshenv`（`root:wheel 644`）：带幂等 guard 前置 `/opt/homebrew/bin:/opt/homebrew/sbin` 与 `/usr/local/bin`（`/usr/local/bin` 优先），覆盖非登录/非交互 zsh 与 `ssh <GUEST_USER>@<GUEST_IP> '...'` 场景。
 - 新建 `/usr/local/bin`（`root:wheel 755`），放入 5 个 `#!/bin/sh` wrapper（`root:wheel 755`，`exec` 真实二进制并转发 `"$@"`）：`google-chrome`、`code`、`soffice`、`gimp`、`gimp-console`。其中 `gimp-console` 指向 bundle 内 `gimp-console-2.10` 软链。
 - `google-chrome` wrapper 额外自动附加 `--remote-debugging-port=9222` 与独立 `--user-data-dir="$HOME/Library/Application Support/Google/Chrome-CDP"`（Chrome 159 拒绝在默认 profile 上开远程调试；若用户已显式传入则不重复）。
 
@@ -324,12 +324,12 @@ echo 'export PATH="$HOME/bin:$HOME/Library/Python/3.9/bin:$PATH"' >> ~/.zprofile
 | FreeCAD | 1.1.4（`/Applications/FreeCAD.app`） | GLR 白屏由应用内动态库 + 启动 wrapper 修复，系统 GPU 插件保持原版，见 7.7 节 |
 | Chrome / VS Code / Firefox / iTerm2 / Rectangle / The Unarchiver / VLC | Homebrew cask | 见下文自动化接口配置 |
 
-- **DNS / 启动注意**：`/etc/hosts` 补 `192.168.77.37 xnulinux`（备份 `/etc/hosts.bak.xnulinux-mdns`），避免 GTK3 对 awdl0/utun link-local 做 mDNS 反查首启耗时约 90 秒；从 SSH `open -a` 可能挂起并使 App 进入 `T` 状态，需 `kill -CONT` 或等待 `open` 超时。三款大应用均清除 `com.apple.quarantine`。
+- **DNS / 启动注意**：`/etc/hosts` 补 `<GUEST_IP> xnulinux`（备份 `/etc/hosts.bak.xnulinux-mdns`），避免 GTK3 对 awdl0/utun link-local 做 mDNS 反查首启耗时约 90 秒；从 SSH `open -a` 可能挂起并使 App 进入 `T` 状态，需 `kill -CONT` 或等待 `open` 超时。三款大应用均清除 `com.apple.quarantine`。
 
 ### 7.5 自动化接口、配置与字体/扩展
 
 1. **Chrome CDP（9222）**：wrapper 自动带 `--remote-debugging-port=9222` 与独立 profile；新增登录自启 `~/Library/LaunchAgents/com.xnulinux.chrome-cdp.plist`；`http://127.0.0.1:9222/json/version` 返回 Chrome 159.0.8154.113 CDP 1.3，仅监听 `127.0.0.1:9222`。
-2. **VLC HTTP（8080）**：macOS VLC 3.0.24 实际配置在 `~/Library/Preferences/org.videolan.vlc/vlcrc`（非 `~/Library/Application Support/vlc/vlcrc`，后者做成软链）。设置 `extraintf=http`、`http-host=0.0.0.0`、`http-port=8080`、`http-password=password`；新增 `com.xnulinux.vlc-http.plist` 且 `KeepAlive=true`；`curl -u :password http://127.0.0.1:8080/requests/status.xml` 返回 `<apiversion>3</apiversion>`。
+2. **VLC HTTP（8080）**：macOS VLC 3.0.24 实际配置在 `~/Library/Preferences/org.videolan.vlc/vlcrc`（非 `~/Library/Application Support/vlc/vlcrc`，后者做成软链）。设置 `extraintf=http`、`http-host=0.0.0.0`、`http-port=8080`、`http-password=<VLC_HTTP_PASSWORD>`；新增 `com.xnulinux.vlc-http.plist` 且 `KeepAlive=true`；`curl -u :<VLC_HTTP_PASSWORD> http://127.0.0.1:8080/requests/status.xml` 返回 `<apiversion>3</apiversion>`。
 3. **VS Code**：`~/Library/Application Support/Code/User/settings.json` 关闭 Workspace Trust（`security.workspace.trust.enabled=false`、`startupPrompt=never`、`emptyWindow=false`）；安装来自 HuggingFace `xlangai/ubuntu_osworld_file_cache`（revision `5299cebfeab1a61d5e877877aa7383595f37a512`）中 `vs_code/.../vscodeEvalExtension.zip` 内的 `eval-0.0.1.vsix`，`code --list-extensions --show-versions` 返回 `undefined_publisher.eval@0.0.1`。
 4. **LibreOffice 默认 OOXML 格式**：在 `~/Library/Application Support/LibreOffice/4/user/registrymodifications.xcu`（备份 `registrymodifications.xcu.bak.xnulinux-ooxml`）写入 3 项 `ooSetupFactoryDefaultFilter`：Writer→`MS Word 2007 XML`、Calc→`Calc MS Excel 2007 XML`、Impress→`Impress MS PowerPoint 2007 XML`，并设 `WarnAlienFormat=false`。XML 已校验合法。
 5. **字体**：从同一 HuggingFace 数据集根目录下载 `fonts_20250608_fixed.zip`（82301614 字节，SHA-256 `3c6c9d4c...14875c`），含 505 个 `.ttf/.otf`（42 子目录）。按原目录树解压到 `~/Library/Fonts/fonts_20250608_fixed/`，同时把 505 个字体扁平复制到 `~/Library/Fonts/` 根目录（10 个同名冲突中内容相同者去重），原 zip 保留于 `~/Library/Fonts/fonts_20250608_fixed.zip`；`/opt/homebrew/bin/fc-cache -f ~/Library/Fonts` 后 `fc-match "Paytone One"` 命中 `~/Library/Fonts/PaytoneOne-Regular.ttf`，`CTFontCreateWithName` 可解析 Paytone One、Cambria、Poppins、Inter、Open Sans、Lato、Roboto、Montserrat、Microsoft JhengHei 等。
@@ -413,16 +413,16 @@ sudo codesign -s - --force /Applications/FreeCAD.app
 
 | 项 | 核查结果 |
 |---|---|
-| 网络与 Apple 端点 | DHCP `192.168.77.37`、网关 `192.168.77.1`；`idmsa.apple.com` 200、`buy.itunes.apple.com` 200、`itunes.apple.com` 301（`appleid.apple.com` 根路径 403 属正常） |
+| 网络与 Apple 端点 | DHCP `<GUEST_IP>`、网关 `<GUEST_GATEWAY_IP>`；`idmsa.apple.com` 200、`buy.itunes.apple.com` 200、`itunes.apple.com` 301（`appleid.apple.com` 根路径 403 属正常） |
 | 时间同步 | 网络时间已开启，客体时间与当前一致，时区 `US/Pacific`；Apple ID 登录对时间漂移敏感，此项无问题 |
-| GUI 会话与钥匙串 | 自动登录用户 `xnu`，`/etc/kcpassword` 与 `~/Library/Keychains/login.keychain-db` 均在，`com.apple.loginwindow` 运行中 |
+| GUI 会话与钥匙串 | 自动登录用户 `<GUEST_USER>`，`/etc/kcpassword` 与 `~/Library/Keychains/login.keychain-db` 均在，`com.apple.loginwindow` 运行中 |
 | 系统权限 | 7.6 节配置的四项 TCC 权限已生效，不是登录 Apple ID 的阻塞项 |
 
 **登录步骤**
 
-1. 用 RealVNC 连接 `10.23.174.238:5903` 打开 macOS 桌面，在「系统设置 → Apple 账户 / iCloud / App Store」中登录；**不要通过 SSH 操作**。SSH 下 `security show-keychain-info` 报 `User interaction is not allowed`，`login.keychain-db` 未解锁，无法弹出登录、二次验证与「信任此电脑」对话框。
-2. 确认 login 钥匙串密码与账户密码一致（默认均为 `xnulinux`）；若曾单独修改钥匙串密码，先在「钥匙串访问 → 更改钥匙串密码」同步，否则 Apple ID 凭据无法写入、每次都会要求重新输入。
-3. 输入 Apple ID 密码，用受信任设备接收 6 位验证码；首次登录弹出「是否信任此电脑」时选择信任并输入 `xnulinux`，将设备凭据写入钥匙串。
+1. 用 RealVNC 连接 `<SPARK_IP>:5903` 打开 macOS 桌面，在「系统设置 → Apple 账户 / iCloud / App Store」中登录；**不要通过 SSH 操作**。SSH 下 `security show-keychain-info` 报 `User interaction is not allowed`，`login.keychain-db` 未解锁，无法弹出登录、二次验证与「信任此电脑」对话框。
+2. 确认 login 钥匙串密码与账户密码一致（默认均为 `<GUEST_PASSWORD>`）；若曾单独修改钥匙串密码，先在「钥匙串访问 → 更改钥匙串密码」同步，否则 Apple ID 凭据无法写入、每次都会要求重新输入。
+3. 输入 Apple ID 密码，用受信任设备接收 6 位验证码；首次登录弹出「是否信任此电脑」时选择信任并输入 `<GUEST_PASSWORD>`，将设备凭据写入钥匙串。
 
 **已应用的 Apple 账户适配补丁**
 
@@ -430,7 +430,7 @@ sudo codesign -s - --force /Applications/FreeCAD.app
 
 **硬件信任链限制（重要）**
 
-客体硬件身份为 `VirtualMac2,1`、序列号 `XN16E3DB9001`、芯片 `Cortex-X925`、OS Loader `xnulinux-m2`，`ioreg` 中**没有 Secure Enclave**（`AppleSEP` / `SecureEnclave` 计数均为 0）。这主要影响依赖真机 Secure Enclave 证明的服务（如 FaceTime、iMessage 的服务器注册，以及 Find My、Apple Pay 等），属于硬件信任链与 Apple 服务端策略限制，不是本地开关可以打开或合规绕过的问题；邮件等需求可使用 Thunderbird 配置 IMAP/SMTP 替代。若 GUI 登录出现具体报错，可据此区分网络/钥匙串问题与设备验证被拒。
+客体硬件身份为 `VirtualMac2,1`、序列号 `<GUEST_SERIAL>`、芯片 `Cortex-X925`、OS Loader `<GUEST_OS_LOADER>`，`ioreg` 中**没有 Secure Enclave**（`AppleSEP` / `SecureEnclave` 计数均为 0）。这主要影响依赖真机 Secure Enclave 证明的服务（如 FaceTime、iMessage 的服务器注册，以及 Find My、Apple Pay 等），属于硬件信任链与 Apple 服务端策略限制，不是本地开关可以打开或合规绕过的问题；邮件等需求可使用 Thunderbird 配置 IMAP/SMTP 替代。若 GUI 登录出现具体报错，可据此区分网络/钥匙串问题与设备验证被拒。
 
 ---
 
@@ -448,18 +448,18 @@ sudo codesign -s - --force /Applications/FreeCAD.app
 | `8080` | VLC HTTP（`<apiversion>3</apiversion>`） |
 | `9222` | Chrome CDP（仅 `127.0.0.1`） |
 
-两个桌面均使用经典 VNC Authentication（RFB 003.008、安全类型 2、无 TLS）。RealVNC Viewer 7.x 需在 **File → Preferences → Expert** 将 `Encryption` 设为 `Server` 或 `PreferOff`，否则默认 `AlwaysMaximum` 报 `No matching security types`。更安全的可选方式：把 `xnu-vnc.service` 改回 `-listen 127.0.0.1` 并用 SSH 隧道 `ssh -N -L 5903:127.0.0.1:5903 -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238`。
+两个桌面均使用经典 VNC Authentication（RFB 003.008、安全类型 2、无 TLS）。RealVNC Viewer 7.x 需在 **File → Preferences → Expert** 将 `Encryption` 设为 `Server` 或 `PreferOff`，否则默认 `AlwaysMaximum` 报 `No matching security types`。更安全的可选方式：把 `xnu-vnc.service` 改回 `-listen 127.0.0.1` 并用 SSH 隧道 `ssh -N -L 5903:127.0.0.1:5903 -i ~/.ssh/id_ed25519_xnulinux <HOST_USER>@<SPARK_IP>`。
 
 访问命令：
 
 ```bash
-ssh -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238                    # Spark 宿主
-ssh -i ~/.ssh/id_ed25519 xnu@192.168.77.37                               # macOS 客体
-open vnc://10.23.174.238:5903                                            # macOS 桌面
-# Ubuntu 桌面：VNC 客户端连 10.23.174.238::5901（或单冒号 :1）
+ssh -i ~/.ssh/id_ed25519_xnulinux <HOST_USER>@<SPARK_IP>                    # Spark 宿主
+ssh -i ~/.ssh/id_ed25519 <GUEST_USER>@<GUEST_IP>                               # macOS 客体
+open vnc://<SPARK_IP>:5903                                            # macOS 桌面
+# Ubuntu 桌面：VNC 客户端连 <SPARK_IP>::5901（或单冒号 :1）
 ```
 
-开机自启保障：`xnulinux.service`（及 `WantedBy=xnulinux.service` 的 `xnu-vnc.service`）与 `spark-desktop-vnc.service` 在 `multi-user.target` 中 enabled；GDM 自动登录 `spark` 已开启；`/usr/local/bin/spark-desktop-vnc` 动态发现 X11 socket，不依赖固定 `:0`/`:1` 显示号。Spark 完整重启后已验证端口全部自动恢复。
+开机自启保障：`xnulinux.service`（及 `WantedBy=xnulinux.service` 的 `xnu-vnc.service`）与 `spark-desktop-vnc.service` 在 `multi-user.target` 中 enabled；GDM 自动登录 `<HOST_USER>` 已开启；`/usr/local/bin/spark-desktop-vnc` 动态发现 X11 socket，不依赖固定 `:0`/`:1` 显示号。Spark 完整重启后已验证端口全部自动恢复。
 
 ### 8.2 本次创建的回滚备份
 
@@ -479,7 +479,7 @@ sudo systemctl start xnulinux xnu-vnc
 **回滚到备份**（先停机，再覆盖，再启动）：
 
 ```bash
-ssh -i ~/.ssh/id_ed25519_xnulinux spark@10.23.174.238 "ssh -i ~/.ssh/id_ed25519 xnu@192.168.77.37 'sudo shutdown -h now'" || true
+ssh -i ~/.ssh/id_ed25519_xnulinux <HOST_USER>@<SPARK_IP> "ssh -i ~/.ssh/id_ed25519 <GUEST_USER>@<GUEST_IP> 'sudo shutdown -h now'" || true
 sudo systemctl stop xnulinux xnu-vnc
 cd /var/lib/xnulinux/backups/rollback-20261230-145607 && sha256sum -c SHA256SUMS
 sudo cp --sparse=always -p mac.img /var/lib/xnulinux/mac.img
@@ -491,7 +491,7 @@ sudo systemctl start xnulinux xnu-vnc
 ### 8.3 复核命令
 
 ```bash
-ssh spark@10.23.174.238 'cat /proc/cmdline; systemctl is-active xnulinux xnu-vnc spark-desktop-vnc; \
+ssh <HOST_USER>@<SPARK_IP> 'cat /proc/cmdline; systemctl is-active xnulinux xnu-vnc spark-desktop-vnc; \
   systemctl --user is-active xnu-shell-vnc.service; \
   ss -ltnp | grep -E "5901|5902|5903"; \
   lsmod | grep -E "^(fki|xnu) "; \
@@ -648,7 +648,7 @@ fi
 #!/bin/bash
 # 在 Apple Silicon Mac（macOS 26.7 + Xcode 27.0 或 macOS 27 宿主）上运行一次，制作 xnulinux 所需的第一块 macOS 27.3 系统盘。
 # 适用：当前这台 Apple Silicon MacBook（本机交互式制盘）。
-# 产物：mac.img / mac.conf / trustcache.bin，随后传到 DGX Spark (10.23.174.238)。
+# 产物：mac.img / mac.conf / trustcache.bin，随后传到 DGX Spark (<SPARK_IP>)。
 set -euo pipefail
 
 W="${W:-$HOME/xnulinux-first-disk}"
@@ -808,8 +808,8 @@ bash "$PATCHED"
 echo "=== 完成，产物如下 ==="
 ls -lh "$OUT"
 echo
-echo "把下面三个文件传到 DGX Spark (10.23.174.238)："
-echo "  scp -i ~/.ssh/id_ed25519_xnulinux $OUT/mac.img $OUT/mac.conf $OUT/trustcache.bin spark@10.23.174.238:/var/lib/xnulinux/"
+echo "把下面三个文件传到 DGX Spark (<SPARK_IP>)："
+echo "  scp -i ~/.ssh/id_ed25519_xnulinux $OUT/mac.img $OUT/mac.conf $OUT/trustcache.bin <HOST_USER>@<SPARK_IP>:/var/lib/xnulinux/"
 echo "（在当前 MacBook 上完成制盘后，由本机继续传盘并接管后续部署）"
 ```
 
@@ -1023,7 +1023,7 @@ v = '/opt/homebrew/lib/docker/cli-plugins'
 if v not in d['cliPluginsExtraDirs']: d['cliPluginsExtraDirs'].append(v)
 json.dump(d, open(p,'w'), indent=2)
 PY
-  docker context create linux-host --docker "host=tcp://192.168.77.1:2375" 2>/dev/null || true
+  docker context create linux-host --docker "host=tcp://<GUEST_GATEWAY_IP>:2375" 2>/dev/null || true
   docker context use linux-host 2>/dev/null || true
 fi
 
@@ -1046,12 +1046,12 @@ echo "=== DONE $(date) ==="
 # MTLReleaseAssertionFailure (line 405) -> SIGABRT。补丁让 vendorName 返回宿主 GPU 厂商。
 #
 # 用法（客体 root）：
-#   SRC_TREE=/Users/xnu/xnulinux-gpu   # 内含 src/、scripts/build-plugin-guest.sh、out/libxnu_m2v.dylib
+#   SRC_TREE=/Users/<GUEST_USER>/xnulinux-gpu   # 内含 src/、scripts/build-plugin-guest.sh、out/libxnu_m2v.dylib
 #   sudo bash scripts/update-gpu-driver-guest.sh "$SRC_TREE" [备份标签]
 set -euo pipefail
-TREE="${1:-/Users/xnu/xnulinux-gpu}"
+TREE="${1:-/Users/<GUEST_USER>/xnulinux-gpu}"
 LABEL="${2:-$(date +%Y%m%d-%H%M)}"
-PATCH="${3:-/Users/xnu/xnulinux-gpu/patches-xnucpumetal-vendorname.patch}"
+PATCH="${3:-/Users/<GUEST_USER>/xnulinux-gpu/patches-xnucpumetal-vendorname.patch}"
 B=/Library/GPUBundles/XnuCpuMetal.bundle
 
 if [ ! -f "$TREE/out/libxnu_m2v.dylib" ]; then
@@ -1085,9 +1085,9 @@ echo "验证：/tmp/metal_vendor 应输出 vendorName=NVIDIA，Safari 应能正�
 # 前置条件（客体）：Xcode CLT、Homebrew llvm@22/bison/flex、rustup nightly-2026-11-03 + rust-src，
 # 以及从 spark 分支 fetch-sources.sh 取得的 metal2vulkan / Vulkan-Headers / AdrenoMetal 源码。
 # 旧驱动备份在客体 /var/root/metal-YYYYMMDD-*，Blender 原始二进制备份在
-# /Users/xnu/blender-orig-backup/。
+# /Users/<GUEST_USER>/blender-orig-backup/。
 set -euo pipefail
-R="${1:-/Users/xnu/xnulinux-gpu/bridge-new}"
+R="${1:-/Users/<GUEST_USER>/xnulinux-gpu/bridge-new}"
 B=/Library/GPUBundles/XnuCpuMetal.bundle
 export PATH=/opt/homebrew/bin:$HOME/.cargo/bin:$PATH
 OBJCOPY=/opt/homebrew/opt/llvm@22/bin/llvm-objcopy
@@ -1376,7 +1376,7 @@ exec "/Applications/GIMP.app/Contents/MacOS/gimp-console" "$@"
 extraintf=http
 http-host=0.0.0.0
 http-port=8080
-http-password=password
+http-password=<VLC_HTTP_PASSWORD>
 ```
 
 `~/Library/LaunchAgents/com.xnulinux.vlc-http.plist`（`KeepAlive=true` 保证 8080 常驻）：

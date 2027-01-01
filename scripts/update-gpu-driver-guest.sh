@@ -7,12 +7,12 @@
 # MTLReleaseAssertionFailure (line 405) -> SIGABRT。补丁让 vendorName 返回宿主 GPU 厂商。
 #
 # 用法（客体 root）：
-#   SRC_TREE=/Users/xnu/xnulinux-gpu   # 内含 src/、scripts/build-plugin-guest.sh、out/libxnu_m2v.dylib
+#   SRC_TREE=/Users/<GUEST_USER>/xnulinux-gpu   # 内含 src/、scripts/build-plugin-guest.sh、out/libxnu_m2v.dylib
 #   sudo bash scripts/update-gpu-driver-guest.sh "$SRC_TREE" [备份标签]
 set -euo pipefail
-TREE="${1:-/Users/xnu/xnulinux-gpu}"
+TREE="${1:-/Users/<GUEST_USER>/xnulinux-gpu}"
 LABEL="${2:-$(date +%Y%m%d-%H%M)}"
-PATCH="${3:-/Users/xnu/xnulinux-gpu/patches-xnucpumetal-vendorname.patch}"
+PATCH="${3:-/Users/<GUEST_USER>/xnulinux-gpu/patches-xnucpumetal-vendorname.patch}"
 B=/Library/GPUBundles/XnuCpuMetal.bundle
 
 if [ ! -f "$TREE/out/libxnu_m2v.dylib" ]; then

@@ -48,14 +48,29 @@ less upstream/src/docs/production.md
 
 ## 当前状态
 
-- **目标机器 DGX Spark（10.23.174.238，GB10 / Ubuntu 24.04 / Linux 7.0.0-1028-nvidia）**：69 个适配补丁、XNU 与 kernel collection、GRUB 参数、`xnulinux.service`、IPSW 27.3 组件、GPU/VNC/NFS/Docker 等主机侧准备均已就绪。
+- **目标机器 DGX Spark（<SPARK_IP>，GB10 / Ubuntu 24.04 / Linux 7.0.0-1028-nvidia）**：69 个适配补丁、XNU 与 kernel collection、GRUB 参数、`xnulinux.service`、IPSW 27.3 组件、GPU/VNC/NFS/Docker 等主机侧准备均已就绪。
 - **macOS 27.3 (26C62) 客体**：由本机 Apple Silicon MacBook 协作制作原始 `mac.img` 母盘并传至 Spark，已扩容至 100 GiB、固定 1920×1080，应用与开发环境、TCC 权限、开机自启与关机回滚备份均已完成。完整步骤见 `DEPLOYMENT_FULL_ZH.md` / `DEPLOYMENT_FULL_EN.md`，简明汇报见 `xnulinux 部署测试简报/`。
 - **FreeCAD 1.1.4 兼容性**：GLR 白屏五层故障已定位并通过应用内 `freecad-glr.dylib` + 启动 wrapper 修复，系统 `XnuCpuMetal.bundle` 保持原版；详见 `docs/FreeCAD_GLR_修复说明.md`，源码与验证截图在 `experiments/freecad-glr/`，手册 7.7 节含安装与回退步骤。
-- **Apple ID 登录**：网络、时间同步与系统权限已满足，且 `xnulinux-spark` 的 Apple 账户适配补丁（0007 / 0008 / 0022）已应用；需在 GUI 桌面用 `xnu` / `xnulinux` 登录并准备二次验证，客体无 Secure Enclave 主要影响 FaceTime / iMessage 等依赖真机证明的服务，详见手册 7.8 节。
+- **Apple ID 登录**：网络、时间同步与系统权限已满足，且 `xnulinux-spark` 的 Apple 账户适配补丁（0007 / 0008 / 0022）已应用；需在 GUI 桌面用 `<GUEST_USER>` / `<GUEST_PASSWORD>` 登录并准备二次验证，客体无 Secure Enclave 主要影响 FaceTime / iMessage 等依赖真机证明的服务，详见手册 7.8 节。
 - **再次启动复核（2027-01-01）**：`systemctl start xnulinux xnu-vnc` 后客体恢复 `1920×1080 @120Hz`、Chrome CDP 与 VLC HTTP 自启正常；AirPlay Receiver 已持久关闭，`5900` 保持空闲。
 - **汇报材料定位**：`xnulinux 部署测试简报/` 仅覆盖 xnulinux 部署 macOS 的情况与客体应用兼容性，不涉及 OSWorld 评测结果；OSWorld 相关报告与 12 页 PPT 位于另一工程 `osworld-xnulinux-eval/`。
 - 上游快照：main 分支，文件时间戳 2026-12-25，支持 macOS 27.2.1 / 27.3 kernelcache 路线，GPU DRM 桥接已在 krunkit 与 DGX Spark 上跑通。
 - 本仓库不包含、也不分发任何苹果二进制文件；运行所需的 macOS 系统盘与苹果 kexts 需自行从正版安装获取。
+
+## 敏感信息占位符约定
+
+本仓库面向公开/共享发布，文档与脚本中的真实 IP、主机名、本机路径、账户名与密码均已脱敏，按下表替换；实际部署时请按本机环境自行填写，凭据仅保存在本机私有记录中。
+
+| 占位符 | 含义 |
+|---|---|
+| `<SPARK_IP>` / `<OLD_SPARK_IP>` | DGX Spark 宿主当前 / 历史 IP |
+| `<GUEST_IP>` / `<GUEST_GATEWAY_IP>` | macOS 客体 DHCP IP / 网关 |
+| `<HOST_USER>` / `<GUEST_USER>` | Spark 宿主登录用户 / macOS 客体登录用户 |
+| `<GUEST_PASSWORD>` / `<VLC_HTTP_PASSWORD>` | 客体账户与钥匙串密码 / VLC HTTP 接口密码 |
+| `<LOCAL_PROJECT_DIR>` / `<LOCAL_NOTES_DIR>` | 制盘 MacBook 上的工程目录 / 私有笔记目录 |
+| `<GUEST_SERIAL>` / `<GUEST_OS_LOADER>` | 客体硬件序列号 / OS Loader 标识 |
+
+保留的 `127.0.0.1`、`0.0.0.0` 为环回/监听地址，不属于敏感信息。
 
 ## 致谢：引用的上游与相关工程
 

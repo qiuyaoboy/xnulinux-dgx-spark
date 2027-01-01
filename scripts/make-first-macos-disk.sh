@@ -1,7 +1,7 @@
 #!/bin/bash
 # 在 Apple Silicon Mac（macOS 26.7 + Xcode 27.0 或 macOS 27 宿主）上运行一次，制作 xnulinux 所需的第一块 macOS 27.3 系统盘。
 # 适用：当前这台 Apple Silicon MacBook（本机交互式制盘）。
-# 产物：mac.img / mac.conf / trustcache.bin，随后传到 DGX Spark (10.23.174.238)。
+# 产物：mac.img / mac.conf / trustcache.bin，随后传到 DGX Spark (<SPARK_IP>)。
 set -euo pipefail
 
 W="${W:-$HOME/xnulinux-first-disk}"
@@ -161,6 +161,6 @@ bash "$PATCHED"
 echo "=== 完成，产物如下 ==="
 ls -lh "$OUT"
 echo
-echo "把下面三个文件传到 DGX Spark (10.23.174.238)："
-echo "  scp -i ~/.ssh/id_ed25519_xnulinux $OUT/mac.img $OUT/mac.conf $OUT/trustcache.bin spark@10.23.174.238:/var/lib/xnulinux/"
+echo "把下面三个文件传到 DGX Spark (<SPARK_IP>)："
+echo "  scp -i ~/.ssh/id_ed25519_xnulinux $OUT/mac.img $OUT/mac.conf $OUT/trustcache.bin <HOST_USER>@<SPARK_IP>:/var/lib/xnulinux/"
 echo "（在当前 MacBook 上完成制盘后，由本机继续传盘并接管后续部署）"
