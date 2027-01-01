@@ -56,3 +56,20 @@ less upstream/src/docs/production.md
 - **汇报材料定位**：`xnulinux 部署测试简报/` 仅覆盖 xnulinux 部署 macOS 的情况与客体应用兼容性，不涉及 OSWorld 评测结果；OSWorld 相关报告与 12 页 PPT 位于另一工程 `osworld-xnulinux-eval/`。
 - 上游快照：main 分支，文件时间戳 2026-12-25，支持 macOS 27.2.1 / 27.3 kernelcache 路线，GPU DRM 桥接已在 krunkit 与 DGX Spark 上跑通。
 - 本仓库不包含、也不分发任何苹果二进制文件；运行所需的 macOS 系统盘与苹果 kexts 需自行从正版安装获取。
+
+## 致谢：引用的上游与相关工程
+
+本工程是在以下开源项目的基础上完成部署、适配与记录的，谨向各位作者与维护者致谢：
+
+| 工程 | 用途与引用范围 |
+|---|---|
+| [xnulinux](https://github.com/AFK-surf/xnulinux)（Heyang Zhou / losfair，AFK-surf） | 核心上游：XNU 作为 Linux 内核模块运行、`fki.ko` / `xnu.ko`、内核集合与启动链路、制盘与 GPU 桥接脚本；本工程的部署流程与多数脚本由其派生 |
+| [macOS-DroidVM](https://github.com/Droid-VM/macOS-DroidVM) | 交叉编译工具链与部分托管 kexts 的上游来源 |
+| [metal2vulkan](https://github.com/steelbrain/metal2vulkan) | Metal → Vulkan 转译桥接的基础实现（`spark` 分支 + 本地宽松 ABI 补丁） |
+| [AdrenoMetal](https://github.com/UniXNU/AdrenoMetal) | arm64e PAC 重写与 Metal/Vulkan 边界代码参考 |
+| [PureDarwin](https://github.com/PureDarwin/PureDarwin)、[AFK-surf/PureDarwin](https://github.com/AFK-surf/PureDarwin) | 早期基线客体与串口控制台验证参考 |
+| [krunkit](https://github.com/containers/krunkit)、[tart](https://github.com/openai/tools/tart) | Apple Silicon 上的虚拟化运行与首块 macOS 系统盘制作工具 |
+| Mesa Venus / virglrenderer | DGX Spark 上通过 GB10 GPU 提供 Virtio-GPU Venus 渲染后端 |
+| Apple XNU 开源代码、Virtualization.framework、Homebrew | 内核源码、macOS 安装器与客体命令行工具生态（Apple 二进制未随本仓库分发） |
+
+许可证边界：上述工程各自保留原许可证（APSL-2.0、GPL-2.0-only、MIT、BSD-2-Clause-Patent 等），详见 `docs/upstream.md` 的许可证速查表。本仓库仅存放自行编写的部署文档、脚本、本地补丁与实验记录，不复制或分发上游源码树及苹果专有二进制；引用其成果的权利与署名归原作者所有。
