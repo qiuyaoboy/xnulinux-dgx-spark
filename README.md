@@ -88,4 +88,6 @@ less upstream/src/docs/production.md
 | Mesa Venus / virglrenderer | DGX Spark 上通过 GB10 GPU 提供 Virtio-GPU Venus 渲染后端 |
 | Apple XNU 开源代码、Virtualization.framework、Homebrew | 内核源码、macOS 安装器与客体命令行工具生态（Apple 二进制未随本仓库分发） |
 
+同时感谢 **WorkBuddy** 与 **Hy4.1-Flash** 在本工程部署、排障（GPU 桥接、VNC、TCC 权限、FreeCAD GLR 白屏定位等）、中英文手册整理、简报制作及脱敏核对全过程中提供的协助。
+
 许可证边界：上述工程各自保留原许可证（`xnulinux-spark` 自写部分为 WTFPL，其 `patches/` 沿用上游 xnulinux 的 APSL-2.0 / GPL-2.0-only / MIT / BSD-2-Clause-Patent 等；其余工程见 `docs/upstream.md` 许可证速查表）。本仓库仅存放自行编写的部署文档、脚本、本地补丁与实验记录，不复制或分发上游源码树及苹果专有二进制；引用其成果的权利与署名归原作者所有。
